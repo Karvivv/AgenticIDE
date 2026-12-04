@@ -1,0 +1,46 @@
+name: Bug report
+description: Something in AgenticIDE doesn't work as it should
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: And what did you expect instead?
+    validations: {required: true}
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open a Java project with …
+        2. ⌘-click on …
+        3. …
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes:
+      label: AgenticIDE version or commit
+      placeholder: "0.1.0, or the commit you built from"
+    validations: {required: true}
+  - type: input
+    id: macos
+    attributes: {label: macOS version, placeholder: "e.g. macOS 15.2 on Apple silicon"}
+    validations: {required: true}
+  - type: input
+    id: jdk
+    attributes:
+      label: JDK
+      description: The output of `java -version` for the JDK AgenticIDE uses (it is in `~/Applications/AgenticIDE.app/Contents/Resources/java_home`).
+      placeholder: "e.g. openjdk 25.0.1 (Homebrew)"
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options: [Java intellisense, Editor, File tree and windows, Markdown preview, Look and theme, Install and startup, Other]
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, the file type, project size, or a small sample project that shows the problem. Please leave out private code.

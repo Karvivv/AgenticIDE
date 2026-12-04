@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest something that would make reviewing code easier
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the review task and what gets in the way today.
+    validations: {required: true}
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+    validations: {required: true}
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: Scope
+      description: AgenticIDE is for reviewing code, and it stays fast and small (see docs/product/mvp-scope.md).
+      options:
+        - label: This doesn't need AgenticIDE to run, build, debug or test the project
+          required: true
+  - type: textarea
+    id: alternatives
+    attributes: {label: How do you work around it now?}
