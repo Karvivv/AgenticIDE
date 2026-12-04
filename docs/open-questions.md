@@ -18,6 +18,9 @@ Answers are recorded here, or in the relevant ADR/spec, and then removed from th
 ## Decided (2026-12-04)
 - **D10: The product is called AgenticIDE** (was the working name ReviewIDE, Q2). App `~/Applications/AgenticIDE.app`, command `agenticide`, cache `~/Library/Caches/AgenticIDE`. It has its own icon, drawn in code (`ide.app.AppIcon`), so no image file is shipped and the plain-text installer can still build it. The old `ReviewIDE.app` is not removed automatically.
 
+## Decided (2026-12-05, change `recent-and-session`)
+- **D11: Reopen where you left off.** Open Folder uses the native macOS folder panel. File ▸ Open Recent and the welcome screen list the last 10 folders. Each folder remembers its open tabs, the selected tab and the carets, and they come back when it reopens. `agenticide` with no argument reopens the last folder; `agenticide .` opens the current one. Unsaved edits are not kept across restarts.
+
 ## Open
 - **Q1: Confirm the agent-proposed viewing aids** marked "agent" in `docs/product/mvp-scope.md`: quick open (WSP-2), tree refresh on focus (WSP-3), find/go to line (EDT-4) and reload on external change (EDT-5). Keep them, or remove some to stay closer to "nothing else"?
 - **Q3: Signed app.** Should there later be a notarised `.app` with a bundled JDK (an Apple Developer account at US$99/yr, and a download of ~45 MB outside artifacts)? For now users install a JDK themselves (`brew install openjdk@21`).

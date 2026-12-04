@@ -16,7 +16,7 @@ It never runs, builds or debugs anything, and it makes no network calls (D5).
 ## Install on a Mac (other users)
 1. Install a JDK 21 or newer if you don't have one: `brew install openjdk@21`
 2. Get the installer from the AgenticIDE install page (a Claude artifact) and run `bash ~/Downloads/agenticide-install.txt`. It compiles the sources with your JDK and installs the app. Or, with the files from `make dist`: put `AgenticIDE.jar` and `install.sh` in one folder and run `bash install.sh`
-3. Open **AgenticIDE** from `~/Applications`, or from a terminal: `agenticide /path/to/project`
+3. Open **AgenticIDE** from `~/Applications`, or from a terminal: `agenticide /path/to/project` (`agenticide` alone reopens the last folder)
 
 ## Develop
 Prerequisites: a JDK 21+ and Bazel (`brew install bazelisk`).

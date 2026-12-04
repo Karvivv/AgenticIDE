@@ -2,6 +2,6 @@ AgenticIDE 0.1.0 for macOS: view, edit, Java intellisense, Markdown preview.
 
 1. You need a JDK 21 or newer (not just a JRE). With Homebrew:  brew install openjdk@21
 2. In Terminal, run the installer from this folder:            bash ~/Downloads/AgenticIDE/install.sh
-3. Open AgenticIDE from ~/Applications, or from Terminal:        agenticide /path/to/project
+3. Open AgenticIDE from ~/Applications, or from Terminal:        agenticide /path/to/project   (no path: the last folder)
 
 Uninstall: delete ~/Applications/AgenticIDE.app, ~/.local/bin/agenticide and ~/Library/Caches/AgenticIDE

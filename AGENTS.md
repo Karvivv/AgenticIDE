@@ -2,7 +2,7 @@
 
 AgenticIDE (D10): a desktop IDE for **reviewing** code, not running it. It shows a project, lets you read and edit files, gives Java intellisense, and previews Markdown, nothing else (`mvp.txt`). The overriding criteria: **superfast and few resources**. Java 21+, Swing, Bazel.
 
-**Status:** MVP change `mvp-review-ide` and follow-up `reviewer-ergonomics` (library sources, find usages, right-click menus, light theme) are implemented and awaiting founder review (`openspec/changes/`).
+**Status:** MVP change `mvp-review-ide` and the follow-ups `reviewer-ergonomics` (library sources, find usages, right-click menus, theme, name and icon) and `recent-and-session` (native folder picker, recent folders, session restore) are implemented and awaiting founder review (`openspec/changes/`).
 
 ## Where things live (one source of truth each)
 | Need | Read |

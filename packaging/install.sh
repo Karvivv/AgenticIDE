@@ -132,8 +132,13 @@ chmod +x "$APP/Contents/MacOS/AgenticIDE"
 
 cat > "$BIN_DIR/agenticide" <<CLI
 #!/bin/bash
-# Opens AgenticIDE on a folder or a file: agenticide [path]   (default: the current folder)
-target="\${1:-.}"
+# Opens AgenticIDE: agenticide [path]. Without a path it reopens the last folder (WSP-1.7); "agenticide ." opens
+# the current one.
+if [ \$# -eq 0 ]; then
+  nohup "$APP/Contents/MacOS/AgenticIDE" >/dev/null 2>&1 &
+  exit 0
+fi
+target="\$1"
 if [ ! -e "\$target" ]; then echo "agenticide: no such file or folder: \$target" >&2; exit 1; fi
 abs="\$(cd "\$(dirname "\$target")" && pwd)/\$(basename "\$target")"
 nohup "$APP/Contents/MacOS/AgenticIDE" "\$abs" >/dev/null 2>&1 &
@@ -147,7 +152,7 @@ LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchSe
 
 echo "Installed AgenticIDE $VERSION"
 echo "  App:      $APP   (open it from Finder or Spotlight)"
-echo "  Terminal: agenticide /path/to/project"
+echo "  Terminal: agenticide [path]   (no path: reopens the last folder)"
 echo "  JDK:      $JDK"
 case ":$PATH:" in
   *":$BIN_DIR:"*) ;;

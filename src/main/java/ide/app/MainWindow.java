@@ -7,12 +7,15 @@ import ide.editor.Theme;
 import ide.java.JavaService;
 import ide.java.LibrarySources;
 import ide.workspace.PathRefs;
+import ide.workspace.RecentFolders;
+import ide.workspace.Session;
 import ide.workspace.FileIndex;
 import ide.workspace.FileNode;
 import ide.workspace.FileTreeModel;
 import java.awt.BorderLayout;
 import java.awt.Desktop;
 import java.awt.Dimension;
+import java.awt.FileDialog;
 import java.awt.FlowLayout;
 import java.awt.Rectangle;
 import java.awt.Toolkit;
@@ -26,7 +29,12 @@ import java.awt.event.WindowEvent;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
+import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.List;
 import java.util.prefs.Preferences;
 import javax.swing.AbstractAction;
@@ -76,6 +84,13 @@ final class MainWindow extends JFrame implements EditorTab.Host {
   private volatile FileIndex index;
   private JavaService java;
   private Runnable onFirstProblems;
+  private final JMenu recentMenu = new JMenu("Open Recent");
+  private static final boolean BENCH = Boolean.getBoolean("ide.bench");
+  /** Restore runs after the window is on screen (PRF-1.2); suppresses session saves while it runs. */
+  private Runnable pendingRestore;
+  private boolean restoring;
+  private boolean closingAll;
+  private final javax.swing.Timer sessionSaver = new javax.swing.Timer(800, e -> saveSession());
 
   MainWindow() {
     super("AgenticIDE");
@@ -89,7 +104,9 @@ final class MainWindow extends JFrame implements EditorTab.Host {
             t.focusEditor();
           }
           updateStatus();
+          sessionSaver.restart();
         });
+    sessionSaver.setRepeats(false);
     tree.setRootVisible(false);
     tree.setShowsRootHandles(true);
     tree.setToggleClickCount(1);
@@ -166,6 +183,18 @@ final class MainWindow extends JFrame implements EditorTab.Host {
           }
 
           @Override
+          public void windowOpened(WindowEvent e) {
+            Runnable r = pendingRestore;
+            pendingRestore = null;
+            if (r != null) r.run();
+          }
+
+          @Override
+          public void windowDeactivated(WindowEvent e) {
+            saveSession(); // keeps carets current if the app is killed rather than quit
+          }
+
+          @Override
           public void windowClosing(WindowEvent e) {
             quit();
           }
@@ -180,6 +209,7 @@ final class MainWindow extends JFrame implements EditorTab.Host {
   // ---------------------------------------------------------------- workspace (WSP)
 
   void openWorkspace(Path dir) {
+    saveSession(); // the folder being left
     if (!closeAllTabs()) return;
     if (java != null) java.close();
     workspace = dir.toAbsolutePath().normalize();
@@ -207,9 +237,109 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     t.setPriority(Thread.MIN_PRIORITY);
     t.start();
     status("Opened " + workspace);
+    rememberRecent(workspace);
+    restoreSession();
   }
 
+  // ---------------------------------------------------------------- recent folders and sessions (WSP-1.5, 1.6)
+
+  private List<Path> recentFolders() {
+    return RecentFolders.existing(RecentFolders.decode(PREFS.get("recentFolders", null)));
+  }
+
+  private void rememberRecent(Path folder) {
+    if (BENCH) return;
+    PREFS.put("recentFolders", RecentFolders.encode(RecentFolders.add(recentFolders(), folder)));
+    rebuildRecentMenu();
+  }
+
+  private void rebuildRecentMenu() {
+    recentMenu.removeAll();
+    List<Path> recent = recentFolders();
+    for (Path p : recent) {
+      JMenuItem it = new JMenuItem(p.getFileName() + "  —  " + home(p.getParent()));
+      it.addActionListener(e -> openWorkspace(p));
+      recentMenu.add(it);
+    }
+    if (recent.isEmpty()) {
+      JMenuItem none = new JMenuItem("No recent folders");
+      none.setEnabled(false);
+      recentMenu.add(none);
+    }
+    recentMenu.addSeparator();
+    JMenuItem clear = new JMenuItem("Clear Recently Opened");
+    clear.setEnabled(!recent.isEmpty());
+    clear.addActionListener(e -> {
+      PREFS.remove("recentFolders");
+      rebuildRecentMenu();
+    });
+    recentMenu.add(clear);
+  }
+
+  /** "~/git/x" for paths under the home folder. */
+  static String home(Path p) {
+    if (p == null) return "";
+    Path h = Path.of(System.getProperty("user.home"));
+    return p.startsWith(h) ? "~/" + h.relativize(p).toString().replace(File.separatorChar, '/') : p.toString();
+  }
+
+  private static String sessionKey(Path folder) {
+    try {
+      byte[] d = MessageDigest.getInstance("SHA-256")
+          .digest(folder.toString().getBytes(StandardCharsets.UTF_8));
+      return "session." + HexFormat.of().formatHex(d, 0, 16);
+    } catch (NoSuchAlgorithmException e) {
+      return "session." + Integer.toHexString(folder.toString().hashCode());
+    }
+  }
+
+  private void saveSession() {
+    if (workspace == null || restoring || closingAll || pendingRestore != null || BENCH) return;
+    List<Session.Tab> list = new ArrayList<>();
+    int selected = -1;
+    for (int i = 0; i < tabs.getTabCount(); i++) {
+      if (tabs.getComponentAt(i) instanceof EditorTab t) {
+        if (t == current()) selected = list.size();
+        list.add(new Session.Tab(t.buffer.path(), t.editor.getCaretPosition()));
+      }
+    }
+    PREFS.put(sessionKey(workspace), new Session(list, selected).encode());
+  }
+
+  /** Reopens the folder's last tabs (WSP-1.6), once the window is on screen. */
+  private void restoreSession() {
+    if (BENCH) return;
+    Session s = Session.decode(PREFS.get(sessionKey(workspace), null)).existing();
+    if (s.tabs().isEmpty()) return;
+    Path folder = workspace;
+    Runnable r = () -> {
+      if (!folder.equals(workspace)) return;
+      restoring = true;
+      try {
+        for (Session.Tab t : s.tabs()) open(t.file(), t.caret(), "");
+        if (s.selected() >= 0) open(s.tabs().get(s.selected()).file(), -1, "");
+      } finally {
+        restoring = false;
+      }
+    };
+    if (isShowing()) SwingUtilities.invokeLater(r);
+    else pendingRestore = r;
+  }
+
+  /** The macOS folder panel (WSP-1.7); Swing's own chooser elsewhere. */
   private void chooseWorkspace() {
+    if (isMac()) {
+      System.setProperty("apple.awt.fileDialogForDirectories", "true");
+      try {
+        FileDialog d = new FileDialog(this, "Open Folder", FileDialog.LOAD);
+        if (workspace != null && workspace.getParent() != null) d.setDirectory(workspace.getParent().toString());
+        d.setVisible(true);
+        if (d.getFile() != null) openWorkspace(Path.of(d.getDirectory(), d.getFile()));
+      } finally {
+        System.setProperty("apple.awt.fileDialogForDirectories", "false");
+      }
+      return;
+    }
     JFileChooser chooser = new JFileChooser(workspace == null ? null : workspace.toFile());
     chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
     chooser.setDialogTitle("Open Folder");
@@ -217,12 +347,7 @@ final class MainWindow extends JFrame implements EditorTab.Host {
   }
 
   void showEmpty() {
-    JPanel empty = new JPanel(new FlowLayout(FlowLayout.CENTER, 0, 200));
-    empty.setBackground(Theme.BACKGROUND);
-    JButton b = new JButton("Open Folder…");
-    b.addActionListener(e -> chooseWorkspace());
-    empty.add(b);
-    tabs.addTab("Welcome", empty);
+    tabs.addTab("Welcome", new WelcomePanel(recentFolders(), this::chooseWorkspace, this::openWorkspace));
   }
 
   private void refreshFromDisk() {
@@ -379,12 +504,18 @@ final class MainWindow extends JFrame implements EditorTab.Host {
   }
 
   private boolean closeAllTabs() {
-    for (EditorTab t : open.all()) if (!closeTab(t)) return false;
-    tabs.removeAll();
-    return true;
+    closingAll = true;
+    try {
+      for (EditorTab t : open.all()) if (!closeTab(t)) return false;
+      tabs.removeAll();
+      return true;
+    } finally {
+      closingAll = false;
+    }
   }
 
   private void quit() {
+    saveSession();
     if (!closeAllTabs()) return;
     PREFS.putInt("w", getWidth());
     PREFS.putInt("h", getHeight());
@@ -505,6 +636,8 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     JMenuBar bar = new JMenuBar();
     JMenu file = new JMenu("File");
     item(file, "Open Folder…", KeyStroke.getKeyStroke(KeyEvent.VK_O, MENU), this::chooseWorkspace);
+    file.add(recentMenu);
+    rebuildRecentMenu();
     item(file, "Quick Open…", KeyStroke.getKeyStroke(KeyEvent.VK_P, MENU), this::quickOpen);
     file.addSeparator();
     item(file, "Save", KeyStroke.getKeyStroke(KeyEvent.VK_S, MENU), () -> withTab(EditorTab::save));

@@ -64,4 +64,16 @@ class AppTest {
     java.awt.image.BufferedImage read = javax.imageio.ImageIO.read(set.resolve("icon_512x512@2x.png").toFile());
     assertEquals(1024, read.getWidth());
   }
+
+  @Test
+  @DisplayName("WSP-1.7 launching without a path reopens the last folder; the CLI passes no path then")
+  void reopenLast() throws IOException {
+    Path last = Files.createDirectories(dir.resolve("last"));
+    assertEquals(last, LaunchTarget.parse(List.of(), Path.of("/"), last).workspace(), "Finder/Spotlight/Dock launch");
+    String installer = Files.readString(Path.of("packaging/install.sh"));
+    String cli = installer.substring(installer.indexOf("# Opens AgenticIDE: agenticide [path]"));
+    assertTrue(cli.contains("if [ \\$# -eq 0 ]; then\n  nohup \"$APP/Contents/MacOS/AgenticIDE\" >/dev/null"),
+        "agenticide with no argument starts the app without a path");
+    assertTrue(!cli.contains("${1:-.}"), "no longer defaults to the current folder");
+  }
 }

@@ -47,6 +47,7 @@ Feature IDs are stable and match the OpenSpec requirement IDs.
 | `EDT-6` | Editor right-click menu: copy path / relative path / `path:line` reference, definition, usages, reveal | Must | founder (D9) |
 | `EDT-3.5` | Colour types, methods and constants too | Must | founder (D8) |
 | `EDT-7` | Modern colourful theme, light or dark following macOS; SF fonts; line spacing | Must | founder (D8) |
+| `WSP-1.5..1.7` | Native folder picker, recent folders, reopen the last session | Must | founder (D11) |
 | `PLT-3` | Named AgenticIDE, with its own app icon | Must | founder (D10) |
 | `WSP-4` | File tree right-click menu: copy path / relative path, reveal in Finder | Must | founder (D9) |
 
