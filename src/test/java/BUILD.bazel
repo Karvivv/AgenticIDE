@@ -1,0 +1,27 @@
+load("@rules_java//java:defs.bzl", "java_test")
+
+# All tests in one JVM via JUnit's console launcher; headless, so logic lives in UI-free classes.
+java_test(
+    name = "tests",
+    size = "small",
+    srcs = glob(["ide/**/*.java"]),
+    args = [
+        "execute",
+        "--select-package=ide",
+        "--disable-banner",
+        "--disable-ansi-colors",
+        "--details=tree",
+        "--fail-if-no-tests",
+    ],
+    data = ["//packaging:install.sh"],
+    jvm_flags = [
+        "-Djava.awt.headless=true",
+        "-Djava.io.tmpdir=$${TEST_TMPDIR}",
+    ],
+    main_class = "org.junit.platform.console.ConsoleLauncher",
+    use_testrunner = False,
+    deps = [
+        "//src/main/java:lib",
+        "@junit_console//jar",
+    ],
+)

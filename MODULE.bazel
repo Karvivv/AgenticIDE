@@ -1,0 +1,12 @@
+module(name = "agenticide", version = "0.1.0")
+
+bazel_dep(name = "rules_java", version = "9.9.0")
+
+# Test-only dependency (D5): JUnit's single console jar, pinned by checksum. The app itself has no dependencies.
+http_jar = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_jar")
+
+http_jar(
+    name = "junit_console",
+    sha256 = "e62b96ac475dbcde8599ea905d088f65d90778f86e259b856a49fa5c4ea256ec",
+    urls = ["https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/6.1.3/junit-platform-console-standalone-6.1.3.jar"],
+)

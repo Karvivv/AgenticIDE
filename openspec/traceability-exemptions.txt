@@ -1,0 +1,7 @@
+# Scenarios verified by a script or command rather than a named test. Format: <ID> <how it is verified>
+PRF-1.2 scripts/bench.sh (make bench) fails when launch-to-window exceeds 1000 ms
+PRF-1.4 scripts/bench.sh (make bench) fails when resident memory exceeds 350 MB
+PLT-1.1 make test (bazel test //... exits non-zero on any failure)
+PLT-1.2 scripts/check-traceability.sh itself, run by make test
+PLT-2.1 scripts/test-install.sh (make test-install) installs the jar and the plain-text source installer into temporary folders and checks the bundles
+PLT-3.2 scripts/test-install.sh (make test-install) checks the bundle name, AgenticIDE.icns and CFBundleIconFile for both installers

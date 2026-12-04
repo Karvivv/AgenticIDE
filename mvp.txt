@@ -1,0 +1,3 @@
+I want you to develope IDE with java and bazel. This IDE only for purpose is view code, intellisense, md5 viewing and nothing else. We will not run anything nor debugging. 
+In AI world people nor code and nor debug. They only review. For review all we need is viewing/editing/intellisense. This should be able to use for other projects but 
+no intellisense but have md5 viewing.  The only criteria for this should be superfast and less resources

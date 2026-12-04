@@ -1,0 +1,17 @@
+schema: spec-driven
+
+context: |
+  Founder decisions D1… in docs/open-questions.md are binding; never invent product rules, ask instead.
+  Requirement and scenario headings carry stable IDs from docs/product/mvp-scope.md,
+  e.g. "### Requirement: EDT-2 Edit and save" and "#### Scenario: EDT-2.1 Save keeps line endings and encoding".
+  Every scenario needs a test whose name starts with its ID (scripts/check-traceability.sh enforces this),
+  or an entry in openspec/traceability-exemptions.txt.
+  Product goal (mvp.txt): a review-only IDE: view, edit, Java intellisense, Markdown preview. Superfast, few resources.
+
+rules:
+  proposal:
+    - List any founder approvals needed (scope, new dependencies, distribution, costs)
+    - State what is out of scope (running, debugging, building, terminals are always out, D5)
+  tasks:
+    - Keep each task to one small, reviewable commit
+    - Reference the scenario IDs each task satisfies

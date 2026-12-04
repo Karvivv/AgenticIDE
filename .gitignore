@@ -1,0 +1,6 @@
+bazel-*
+/dist/
+.bazelrc.user
+.DS_Store
+*.iml
+.idea/

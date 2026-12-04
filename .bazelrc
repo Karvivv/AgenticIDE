@@ -1,0 +1,10 @@
+# Compile for Java 21 and run on the JDK in JAVA_HOME (the Makefile sets it), so Bazel downloads no extra JDK.
+common --java_language_version=21
+common --tool_java_language_version=21
+common --java_runtime_version=local_jdk
+common --tool_java_runtime_version=local_jdk
+common --enable_platform_specific_config
+test --test_output=errors
+# Keep the Bazel server small on an 8 GB machine.
+startup --host_jvm_args=-Xmx1g
+try-import %workspace%/.bazelrc.user

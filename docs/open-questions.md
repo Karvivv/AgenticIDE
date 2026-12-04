@@ -1,0 +1,23 @@
+# Open Questions for the Founder
+
+Answers are recorded here, or in the relevant ADR/spec, and then removed from the open list. The agent will not guess these.
+
+## Decided (2026-11-28)
+- **D1: "md5 viewing" in mvp.txt means Markdown preview**, not MD5 checksums. It works for every project, Java or not.
+- **D2: Intellisense is for Java only.** Bazel files (`BUILD`, `*.bzl`, `MODULE.bazel`) get syntax colouring only. Other projects get viewing, editing and Markdown preview without intellisense.
+- **D3: Java intellisense uses the javac API that ships with the JDK** (exact types, no extra dependencies, ~100–300 MB). It was chosen over Eclipse JDT LS (500 MB–1 GB+) and a names-only index (guesswork). As a result the IDE needs a JDK 21+, not just a JRE.
+- **D4: The UI toolkit is Swing** (ships with the JDK, fastest start, lowest memory), chosen over JavaFX and SWT.
+- **D5 (from mvp.txt): Nothing is run.** No run, debug, build, test runner or terminal. The IDE never starts the opened project's build tools (not even `bazel query`) and makes no network calls. The Java classpath is built only from files already on disk. *Consequence:* on a project whose dependencies were never downloaded, unresolved names are shown as "unresolved" hints, not as errors (JIN-4.2).
+- **D6: Share it with other macOS users as a Claude artifact** (an install page shared as a Claude artifact, private until shared). Artifacts can't serve jars or zips, so the page hands out `agenticide-install.txt` (the published page still serves the older `reviewide-install.txt` until it is republished): a plain-text shell script holding the Java sources that compiles them with the user's JDK 21+ and installs `~/Applications/AgenticIDE.app`. `make dist` also builds the jar + `install.sh` for direct sharing. *Agent note:* bundling a JDK would exceed the artifact size limit.
+
+## Decided (2026-12-03, change `reviewer-ergonomics`)
+- **D7: Go to definition on JDK and library classes opens their source read-only.** It uses the JDK's own `lib/src.zip`, or a `-sources.jar`/`-src.jar` beside a jar. Without source it shows an outline of signatures built from the compiled class. Files are cached under `~/Library/Caches/AgenticIDE/library-sources`. `.class` files in the tree stay refused as binary (not asked for).
+- **D8: Modern, colourful theme that follows macOS Light/Dark** (revised 2026-12-04 after "feels very old, not colourful"). Vivid light (GitHub Light colours) and vivid dark (One Dark colours) palettes, chosen at launch by the macOS appearance. Types, methods and constants are coloured too. SF system font replaces Aqua's Lucida Grande; code in SF Mono with more line spacing. Window chrome, menus and dialogs stay native.
+- **D9: Right-click menus.** Editor: copy path / relative path / `path:line` reference (for pasting into Claude Code), go to definition, find usages, select in tree, reveal in Finder. Tree: copy path / relative path, reveal in Finder. No tab menu; no rename/delete/new file.
+
+## Decided (2026-12-04)
+- **D10: The product is called AgenticIDE** (was the working name ReviewIDE, Q2). App `~/Applications/AgenticIDE.app`, command `agenticide`, cache `~/Library/Caches/AgenticIDE`. It has its own icon, drawn in code (`ide.app.AppIcon`), so no image file is shipped and the plain-text installer can still build it. The old `ReviewIDE.app` is not removed automatically.
+
+## Open
+- **Q1: Confirm the agent-proposed viewing aids** marked "agent" in `docs/product/mvp-scope.md`: quick open (WSP-2), tree refresh on focus (WSP-3), find/go to line (EDT-4) and reload on external change (EDT-5). Keep them, or remove some to stay closer to "nothing else"?
+- **Q3: Signed app.** Should there later be a notarised `.app` with a bundled JDK (an Apple Developer account at US$99/yr, and a download of ~45 MB outside artifacts)? For now users install a JDK themselves (`brew install openjdk@21`).
