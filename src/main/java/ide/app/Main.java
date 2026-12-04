@@ -5,6 +5,7 @@ import java.awt.event.WindowEvent;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.Arrays;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.prefs.Preferences;
 import javax.swing.SwingUtilities;
@@ -39,7 +40,10 @@ public final class Main {
           LaunchTarget target = launch.join();
           ToolTipManager.sharedInstance().setInitialDelay(300);
           if (bench) System.out.println("BENCH laf_ms=" + sinceStart());
-          MainWindow w = new MainWindow();
+          // Every window open at quit comes back, oldest first; the last one is in front (WSP-5.3).
+          List<Path> folders = target.workspaces();
+          for (int i = 0; i < folders.size() - 1; i++) Windows.open(folders.get(i));
+          MainWindow w = Windows.create();
           if (bench) System.out.println("BENCH frame_ms=" + sinceStart());
           if (target.workspace() != null) w.openWorkspace(target.workspace());
           else w.showEmpty();
@@ -64,11 +68,13 @@ public final class Main {
                 }
               });
           w.setVisible(true);
+          Windows.changed();
           dockIcon();
         });
     String last = Preferences.userNodeForPackage(MainWindow.class).get("lastWorkspace", null);
     launch.complete(
-        LaunchTarget.parse(Arrays.asList(args), Path.of("").toAbsolutePath(), last == null ? null : Path.of(last)));
+        LaunchTarget.parse(Arrays.asList(args), Path.of("").toAbsolutePath(), bench ? List.of() : Windows.openAtLastQuit(),
+            last == null ? null : Path.of(last)));
   }
 
   /** The Dock icon when run outside the app bundle (`make run`); drawn off the UI thread after the window shows. */

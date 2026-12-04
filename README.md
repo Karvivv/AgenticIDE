@@ -8,6 +8,7 @@ A desktop IDE for **reviewing** code: view, edit, Java intellisense and Markdown
 | **Edit** | undo/redo, save keeping encoding and line endings, reload when an agent changes a file |
 | **Java** | completion (`.` or ⌃Space), go to definition (⌘-click, F12; JDK and library classes open read-only), find usages (⌥F7), problems underlined |
 | **Look** | follows macOS Light/Dark; colourful syntax (types, methods, constants); SF fonts |
+| **Windows** | one project per window (⇧⌘N); asks This/New Window when opening a folder; all windows come back at launch |
 | **Right-click** | Copy Path (⇧⌘C), Copy Relative Path, Copy Reference `path:line` (⌥⇧⌘C) to paste into Claude Code, Find Usages, Select in Tree, Reveal in Finder |
 | **Markdown** | live preview beside the source (⇧⌘V cycles split / preview / source), for any project |
 

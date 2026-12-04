@@ -269,4 +269,36 @@ class JavaTest {
       assertEquals(List.of("second"), delivered);
     }
   }
+
+  @Test
+  @DisplayName("PRF-1.5 an idle window releases its Java analysis; the next request rebuilds it")
+  void idleRelease() throws InterruptedException {
+    assertFalse(JavaService.idleReleaseDue(true, 0, JavaService.IDLE_RELEASE_MILLIS * 2), "never while in use");
+    assertFalse(JavaService.idleReleaseDue(false, 1_000, 1_000 + JavaService.IDLE_RELEASE_MILLIS - 1));
+    assertTrue(JavaService.idleReleaseDue(false, 1_000, 1_000 + JavaService.IDLE_RELEASE_MILLIS));
+
+    String text = "package com.acme;\nclass R { void m() { int x = \"a\"; } }";
+    try (JavaService service = new JavaService(ws, Runnable::run)) {
+      List<List<Problem>> results = new java.util.concurrent.CopyOnWriteArrayList<>();
+      CountDownLatch first = new CountDownLatch(1);
+      service.problems("tab", src.resolve("R.java"), text, p -> {
+        results.add(p);
+        first.countDown();
+      });
+      assertTrue(first.await(30, TimeUnit.SECONDS));
+      assertTrue(service.isLoaded());
+      service.release();
+      for (int i = 0; i < 300 && service.isLoaded(); i++) Thread.sleep(10);
+      assertFalse(service.isLoaded(), "released");
+      CountDownLatch second = new CountDownLatch(1);
+      service.problems("tab", src.resolve("R.java"), text, p -> {
+        results.add(p);
+        second.countDown();
+      });
+      assertTrue(second.await(30, TimeUnit.SECONDS));
+      assertTrue(service.isLoaded(), "rebuilt on demand");
+      assertEquals(results.get(0), results.get(1), "same result after the rebuild");
+      assertFalse(results.get(0).isEmpty());
+    }
+  }
 }

@@ -13,6 +13,10 @@ import ide.workspace.FileIndex;
 import ide.workspace.FileNode;
 import ide.workspace.FileTreeModel;
 import java.awt.BorderLayout;
+import java.awt.image.BaseMultiResolutionImage;
+import java.awt.Dialog;
+import java.awt.Font;
+import java.awt.GridLayout;
 import java.awt.Desktop;
 import java.awt.Dimension;
 import java.awt.FileDialog;
@@ -40,6 +44,7 @@ import java.util.prefs.Preferences;
 import javax.swing.AbstractAction;
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
+import javax.swing.JCheckBox;
 import javax.swing.JComponent;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
@@ -85,6 +90,11 @@ final class MainWindow extends JFrame implements EditorTab.Host {
   private JavaService java;
   private Runnable onFirstProblems;
   private final JMenu recentMenu = new JMenu("Open Recent");
+  private final JMenu windowMenu = new JMenu("Window");
+  private final javax.swing.JCheckBoxMenuItem askWhere = new javax.swing.JCheckBoxMenuItem("Ask Where to Open Folders");
+  private long lastActive = System.currentTimeMillis();
+  /** Releases this window's Java analysis after 10 idle minutes (PRF-1.5). */
+  private final javax.swing.Timer idleCheck = new javax.swing.Timer(60_000, e -> releaseIfIdle());
   private static final boolean BENCH = Boolean.getBoolean("ide.bench");
   /** Restore runs after the window is on screen (PRF-1.2); suppresses session saves while it runs. */
   private Runnable pendingRestore;
@@ -179,6 +189,8 @@ final class MainWindow extends JFrame implements EditorTab.Host {
         new WindowAdapter() {
           @Override
           public void windowActivated(WindowEvent e) {
+            lastActive = System.currentTimeMillis();
+            Windows.activated(MainWindow.this);
             refreshFromDisk();
           }
 
@@ -191,19 +203,104 @@ final class MainWindow extends JFrame implements EditorTab.Host {
 
           @Override
           public void windowDeactivated(WindowEvent e) {
+            lastActive = System.currentTimeMillis();
             saveSession(); // keeps carets current if the app is killed rather than quit
           }
 
           @Override
           public void windowClosing(WindowEvent e) {
-            quit();
+            Windows.close(MainWindow.this);
           }
         });
     int w = PREFS.getInt("w", 1280);
     int h = PREFS.getInt("h", 820);
     setSize(w, h);
     setLocationByPlatform(true);
-    installDesktopHandlers();
+    idleCheck.start();
+  }
+
+  private void releaseIfIdle() {
+    if (java != null && java.isLoaded()
+        && JavaService.idleReleaseDue(isActive(), lastActive, System.currentTimeMillis())) {
+      java.release();
+    }
+  }
+
+  // ---------------------------------------------------------------- windows (WSP-5)
+
+  /** Opens a folder the user picked: here, in a new window, or by bringing its window forward (WSP-5.1, 5.2). */
+  void openFolder(Path folder) {
+    Path f = folder.toAbsolutePath().normalize();
+    switch (FolderOpening.decide(f, workspace, Windows.foldersExcept(this), PREFS.get("openFolderIn", null))) {
+      case FOCUS -> Windows.bringToFront(Windows.withFolder(f));
+      case THIS -> openWorkspace(f);
+      case NEW -> Windows.open(f);
+      case ASK -> askWhereToOpen(f);
+    }
+  }
+
+  private void askWhereToOpen(Path f) {
+    JCheckBox remember = new JCheckBox("Don't ask again");
+    JPanel msg = new JPanel(new GridLayout(0, 1, 0, 4));
+    msg.setOpaque(false);
+    JLabel q = new JLabel("Open \u201c" + f.getFileName() + "\u201d in this window or in a new one?");
+    q.setFont(q.getFont().deriveFont(Font.BOLD));
+    JLabel where = new JLabel(home(f));
+    where.setForeground(Theme.MUTED);
+    msg.add(q);
+    msg.add(where);
+    msg.add(remember);
+    Object[] options = {"New Window", "This Window", "Cancel"};
+    JOptionPane pane = new JOptionPane(msg, JOptionPane.QUESTION_MESSAGE, JOptionPane.DEFAULT_OPTION,
+        new javax.swing.ImageIcon(new BaseMultiResolutionImage(AppIcon.render(64), AppIcon.render(128))),
+        options, "This Window");
+    javax.swing.JDialog d = pane.createDialog(this, "Open Folder");
+    d.setModalityType(Dialog.ModalityType.DOCUMENT_MODAL);
+    d.getRootPane().putClientProperty("apple.awt.documentModalSheet", Boolean.TRUE);
+    d.setVisible(true);
+    Object choice = pane.getValue();
+    d.dispose();
+    if ("This Window".equals(choice)) {
+      if (remember.isSelected()) rememberWhere(FolderOpening.REMEMBER_THIS);
+      openWorkspace(f);
+    } else if ("New Window".equals(choice)) {
+      if (remember.isSelected()) rememberWhere(FolderOpening.REMEMBER_NEW);
+      Windows.open(f);
+    }
+  }
+
+  private static void rememberWhere(String value) {
+    if (value == null) PREFS.remove("openFolderIn");
+    else PREFS.put("openFolderIn", value);
+    Windows.changed();
+  }
+
+  /** The Window menu: every open window, this one ticked (WSP-5). */
+  void rebuildWindowMenu() {
+    windowMenu.removeAll();
+    item(windowMenu, "Minimize", KeyStroke.getKeyStroke(KeyEvent.VK_M, MENU), () -> setExtendedState(ICONIFIED));
+    windowMenu.addSeparator();
+    for (MainWindow w : Windows.all()) {
+      javax.swing.JCheckBoxMenuItem it = new javax.swing.JCheckBoxMenuItem(
+          w.workspace() == null ? "Welcome" : w.workspace().getFileName() + "  —  " + home(w.workspace().getParent()));
+      it.setSelected(w == this);
+      it.addActionListener(e -> Windows.bringToFront(w));
+      windowMenu.add(it);
+    }
+    askWhere.setSelected(PREFS.get("openFolderIn", null) == null);
+  }
+
+  /** Closes this window's project and analysis; false if the user cancelled (unsaved edits). */
+  boolean prepareClose() {
+    saveSession();
+    if (!closeAllTabs()) return false;
+    PREFS.putInt("w", getWidth());
+    PREFS.putInt("h", getHeight());
+    PREFS.putInt("treeWidth", split.getDividerLocation());
+    sessionSaver.stop();
+    idleCheck.stop();
+    if (java != null) java.close();
+    return true;
   }
 
   // ---------------------------------------------------------------- workspace (WSP)
@@ -239,6 +336,7 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     status("Opened " + workspace);
     rememberRecent(workspace);
     restoreSession();
+    Windows.changed();
   }
 
   // ---------------------------------------------------------------- recent folders and sessions (WSP-1.5, 1.6)
@@ -258,7 +356,7 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     List<Path> recent = recentFolders();
     for (Path p : recent) {
       JMenuItem it = new JMenuItem(p.getFileName() + "  —  " + home(p.getParent()));
-      it.addActionListener(e -> openWorkspace(p));
+      it.addActionListener(e -> openFolder(p));
       recentMenu.add(it);
     }
     if (recent.isEmpty()) {
@@ -334,7 +432,7 @@ final class MainWindow extends JFrame implements EditorTab.Host {
         FileDialog d = new FileDialog(this, "Open Folder", FileDialog.LOAD);
         if (workspace != null && workspace.getParent() != null) d.setDirectory(workspace.getParent().toString());
         d.setVisible(true);
-        if (d.getFile() != null) openWorkspace(Path.of(d.getDirectory(), d.getFile()));
+        if (d.getFile() != null) openFolder(Path.of(d.getDirectory(), d.getFile()));
       } finally {
         System.setProperty("apple.awt.fileDialogForDirectories", "false");
       }
@@ -343,11 +441,11 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     JFileChooser chooser = new JFileChooser(workspace == null ? null : workspace.toFile());
     chooser.setFileSelectionMode(JFileChooser.DIRECTORIES_ONLY);
     chooser.setDialogTitle("Open Folder");
-    if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) openWorkspace(chooser.getSelectedFile().toPath());
+    if (chooser.showOpenDialog(this) == JFileChooser.APPROVE_OPTION) openFolder(chooser.getSelectedFile().toPath());
   }
 
   void showEmpty() {
-    tabs.addTab("Welcome", new WelcomePanel(recentFolders(), this::chooseWorkspace, this::openWorkspace));
+    tabs.addTab("Welcome", new WelcomePanel(recentFolders(), this::chooseWorkspace, this::openFolder));
   }
 
   private void refreshFromDisk() {
@@ -375,7 +473,7 @@ final class MainWindow extends JFrame implements EditorTab.Host {
   @Override
   public void open(Path file, int offset, String anchor) {
     if (Files.isDirectory(file)) {
-      openWorkspace(file);
+      openFolder(file);
       return;
     }
     if (!Files.exists(file)) {
@@ -514,16 +612,7 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     }
   }
 
-  private void quit() {
-    saveSession();
-    if (!closeAllTabs()) return;
-    PREFS.putInt("w", getWidth());
-    PREFS.putInt("h", getHeight());
-    PREFS.putInt("treeWidth", split.getDividerLocation());
-    if (java != null) java.close();
-    dispose();
-    System.exit(0);
-  }
+
 
   // ---------------------------------------------------------------- status
 
@@ -635,6 +724,7 @@ final class MainWindow extends JFrame implements EditorTab.Host {
   private JMenuBar menus() {
     JMenuBar bar = new JMenuBar();
     JMenu file = new JMenu("File");
+    item(file, "New Window", KeyStroke.getKeyStroke(KeyEvent.VK_N, MENU | InputEvent.SHIFT_DOWN_MASK), () -> Windows.open(null));
     item(file, "Open Folder…", KeyStroke.getKeyStroke(KeyEvent.VK_O, MENU), this::chooseWorkspace);
     file.add(recentMenu);
     rebuildRecentMenu();
@@ -645,9 +735,15 @@ final class MainWindow extends JFrame implements EditorTab.Host {
         () -> open.all().stream().filter(t -> t.buffer.isDirty()).forEach(EditorTab::save));
     item(file, "Reload from Disk", null, () -> withTab(EditorTab::reloadFromDisk));
     item(file, "Close Tab", KeyStroke.getKeyStroke(KeyEvent.VK_W, MENU), () -> withTab(this::closeTab));
+    item(file, "Close Window", KeyStroke.getKeyStroke(KeyEvent.VK_W, MENU | InputEvent.SHIFT_DOWN_MASK),
+        () -> Windows.close(this));
+    file.addSeparator();
+    askWhere.setToolTipText("When off, folders open in this window");
+    askWhere.addActionListener(e -> rememberWhere(askWhere.isSelected() ? null : FolderOpening.REMEMBER_THIS));
+    file.add(askWhere);
     if (!isMac()) {
       file.addSeparator();
-      item(file, "Quit", KeyStroke.getKeyStroke(KeyEvent.VK_Q, MENU), this::quit);
+      item(file, "Quit", KeyStroke.getKeyStroke(KeyEvent.VK_Q, MENU), Windows::quit);
     }
     JMenu edit = new JMenu("Edit");
     item(edit, "Undo", KeyStroke.getKeyStroke(KeyEvent.VK_Z, MENU), () -> withTab(t -> t.buffer.history().undo()));
@@ -679,6 +775,7 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     bar.add(edit);
     bar.add(view);
     bar.add(code);
+    bar.add(windowMenu);
     return bar;
   }
 
@@ -708,36 +805,6 @@ final class MainWindow extends JFrame implements EditorTab.Host {
 
   private static boolean isMac() {
     return System.getProperty("os.name", "").toLowerCase().contains("mac");
-  }
-
-  private void installDesktopHandlers() {
-    if (!Desktop.isDesktopSupported()) return;
-    Desktop d = Desktop.getDesktop();
-    if (d.isSupported(Desktop.Action.APP_OPEN_FILE)) {
-      d.setOpenFileHandler(
-          e ->
-              SwingUtilities.invokeLater(
-                  () -> {
-                    List<File> files = e.getFiles();
-                    for (File f : files) {
-                      Path p = f.toPath();
-                      if (Files.isDirectory(p)) openWorkspace(p);
-                      else {
-                        if (workspace == null) openWorkspace(p.getParent());
-                        open(p, -1, "");
-                      }
-                    }
-                  }));
-    }
-    if (d.isSupported(Desktop.Action.APP_QUIT_HANDLER)) {
-      d.setQuitHandler(
-          (e, response) ->
-              SwingUtilities.invokeLater(
-                  () -> {
-                    quit();
-                    response.cancelQuit(); // quit() exits itself when the user agreed
-                  }));
-    }
   }
 
   /** Visible area of the tabs (for tests and the bench). */

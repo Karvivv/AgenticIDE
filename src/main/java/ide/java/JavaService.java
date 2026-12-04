@@ -14,6 +14,7 @@ public final class JavaService implements AutoCloseable {
   private final Executor deliver;
   private final AnalysisQueue queue = new AnalysisQueue();
   private JavaAnalyzer analyzer; // analysis thread only
+  private volatile boolean loaded;
   private volatile String unavailable;
   private volatile Consumer<String> status = s -> {};
 
@@ -42,6 +43,7 @@ public final class JavaService implements AutoCloseable {
       long t0 = System.nanoTime();
       JavaProject project = JavaProject.scan(workspace);
       analyzer = new JavaAnalyzer(project);
+      loaded = true;
       status.accept(
           "Java: " + project.sourceRoots().size() + " source roots, " + project.classpath().size() + " jars ("
               + (System.nanoTime() - t0) / 1_000_000 + " ms)");
@@ -91,6 +93,42 @@ public final class JavaService implements AutoCloseable {
         },
         onResult,
         deliver);
+  }
+
+  /** True while the analyser (javac, the project scan) is loaded. */
+  public boolean isLoaded() {
+    return loaded;
+  }
+
+  /**
+   * Releases the analyser to give its memory back (PRF-1.5); the next request rebuilds it. Runs on the analysis
+   * thread, after anything already queued.
+   */
+  public void release() {
+    if (!loaded) return;
+    queue.submit(
+        "release",
+        () -> {
+          if (analyzer != null) {
+            try {
+              analyzer.close();
+            } catch (java.io.IOException ignored) {
+              // Closing only drops caches.
+            }
+            analyzer = null;
+          }
+          loaded = false;
+          return Boolean.TRUE;
+        },
+        r -> {},
+        Runnable::run);
+  }
+
+  /** When an idle window should release its analyser (PRF-1.5, D12). */
+  public static final long IDLE_RELEASE_MILLIS = 10 * 60 * 1000;
+
+  public static boolean idleReleaseDue(boolean active, long lastActiveMillis, long nowMillis) {
+    return !active && nowMillis - lastActiveMillis >= IDLE_RELEASE_MILLIS;
   }
 
   @Override

@@ -76,4 +76,43 @@ class AppTest {
         "agenticide with no argument starts the app without a path");
     assertTrue(!cli.contains("${1:-.}"), "no longer defaults to the current folder");
   }
+
+  @Test
+  @DisplayName("WSP-5.1 opening a folder while a project is open asks where, unless remembered")
+  void whereToOpen() {
+    Path a = dir.resolve("A").toAbsolutePath().normalize();
+    Path b = dir.resolve("B").toAbsolutePath().normalize();
+    assertEquals(FolderOpening.Where.ASK, FolderOpening.decide(b, a, java.util.Set.of(), null));
+    assertEquals(FolderOpening.Where.THIS, FolderOpening.decide(b, a, java.util.Set.of(), FolderOpening.REMEMBER_THIS));
+    assertEquals(FolderOpening.Where.NEW, FolderOpening.decide(b, a, java.util.Set.of(), FolderOpening.REMEMBER_NEW));
+    assertEquals(FolderOpening.Where.THIS, FolderOpening.decide(b, null, java.util.Set.of(), null),
+        "no project open: this window, no question");
+    assertEquals(FolderOpening.Where.THIS, FolderOpening.decide(a, a, java.util.Set.of(), FolderOpening.REMEMBER_NEW),
+        "the same folder again stays here");
+  }
+
+  @Test
+  @DisplayName("WSP-5.2 a folder already open in another window is brought forward")
+  void alreadyOpen() {
+    Path a = dir.resolve("A").toAbsolutePath().normalize();
+    Path b = dir.resolve("B").toAbsolutePath().normalize();
+    assertEquals(FolderOpening.Where.FOCUS, FolderOpening.decide(b, a, java.util.Set.of(b), null));
+    assertEquals(FolderOpening.Where.FOCUS, FolderOpening.decide(dir.resolve("x/../B"), null, java.util.Set.of(b),
+        FolderOpening.REMEMBER_NEW), "even with a remembered choice, and for a non-normalised path");
+  }
+
+  @Test
+  @DisplayName("WSP-5.3 every window open at quit comes back, the last used in front; a path opens just that")
+  void windowsComeBack() throws IOException {
+    Path a = Files.createDirectories(dir.resolve("A"));
+    Path b = Files.createDirectories(dir.resolve("B"));
+    Path gone = dir.resolve("Gone");
+    LaunchTarget t = LaunchTarget.parse(List.of(), Path.of("/"), List.of(a, gone, b), a);
+    assertEquals(List.of(a, b), t.workspaces(), "deleted folders are skipped");
+    assertEquals(b, t.workspace(), "the last used is in front");
+    LaunchTarget withPath = LaunchTarget.parse(List.of(a.toString()), Path.of("/"), List.of(a, b), b);
+    assertEquals(List.of(a.toAbsolutePath().normalize()), withPath.workspaces());
+    assertEquals(List.of(b), LaunchTarget.parse(List.of(), Path.of("/"), List.of(), b).workspaces(),
+        "nothing remembered: the last folder");
+  }
 }
