@@ -72,9 +72,13 @@ public final class Main {
             last == null ? null : Path.of(last)));
   }
 
-  /** The Dock icon when run outside the app bundle (`make run`); drawn off the UI thread after the window shows. */
+  /**
+   * The Dock icon when run outside the app bundle (`make run`); drawn off the UI thread after the window shows. The
+   * installed app passes {@code -Xdock:icon} instead, so the Dock shows the right icon from the first moment and is
+   * not changed again here (PLT-3.3).
+   */
   private static void dockIcon() {
-    if (!java.awt.Taskbar.isTaskbarSupported()
+    if (Boolean.getBoolean("agenticide.bundled") || !java.awt.Taskbar.isTaskbarSupported()
         || !java.awt.Taskbar.getTaskbar().isSupported(java.awt.Taskbar.Feature.ICON_IMAGE)) {
       return;
     }

@@ -132,4 +132,14 @@ class AppTest {
       javax.swing.UIManager.setLookAndFeel(before);
     }
   }
+
+  @Test
+  @DisplayName("PLT-3.3 the Dock shows the app icon from the first moment: the launcher passes it to the JVM")
+  void dockIconAtLaunch() throws IOException {
+    String installer = Files.readString(Path.of("packaging/install.sh"));
+    String launcher = installer.substring(installer.indexOf("cat > \"$APP/Contents/MacOS/AgenticIDE\""));
+    launcher = launcher.substring(0, launcher.indexOf("LAUNCHER\n", launcher.indexOf("exec ")));
+    assertTrue(launcher.contains("-Xdock:icon=\"$CONTENTS/Resources/AgenticIDE.icns\""), "launcher passes the icon");
+    assertTrue(launcher.contains("-Dagenticide.bundled=true"), "the app knows not to replace the icon later");
+  }
 }

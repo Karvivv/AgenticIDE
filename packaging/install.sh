@@ -129,7 +129,8 @@ ARCHIVE="$CACHE/agenticide-$(printf '%s' "$CONTENTS" | cksum | cut -d' ' -f1).js
 exec "$JDK/bin/java" \
   -XX:+UseSerialGC -Xms32m -Xmx512m -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=30 -Xss1m \
   -XX:+AutoCreateSharedArchive -XX:SharedArchiveFile="$ARCHIVE" \
-  -Xdock:name=AgenticIDE -Dapple.awt.application.name=AgenticIDE \
+  -Xdock:name=AgenticIDE -Xdock:icon="$CONTENTS/Resources/AgenticIDE.icns" -Dapple.awt.application.name=AgenticIDE \
+  -Dagenticide.bundled=true \
   $AGENTICIDE_JAVA_OPTS \
   -jar "$CONTENTS/Resources/AgenticIDE.jar" "$@"
 LAUNCHER
