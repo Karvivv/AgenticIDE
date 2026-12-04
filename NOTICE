@@ -1,0 +1,15 @@
+AgenticIDE
+Copyright 2026 The AgenticIDE Authors
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+This product includes third-party software:
+
+- FlatLaf 3.8 (https://www.formdev.com/flatlaf/)
+  Copyright (C) 2019-2026 FormDev Software GmbH.
+  Apache License, Version 2.0. Bundled in the app jar; its licence text is at META-INF/LICENSE there.
+
+Used only for building and testing, not shipped:
+
+- JUnit Platform Console Standalone 6.1.3 (https://junit.org/), Eclipse Public License 2.0.
+- OpenSpec workflow skills in .claude/skills and .agents/skills (https://github.com/Fission-AI/OpenSpec), MIT License.
