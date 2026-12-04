@@ -30,6 +30,9 @@ Answers are recorded here, or in the relevant ADR/spec, and then removed from th
 ## Decided (2026-12-05, publishing)
 - **D14: Publish the repo on GitHub, public, under a new organisation, with the Apache License 2.0** (the same licence as FlatLaf). README, NOTICE (third-party credits), CONTRIBUTING and SECURITY added. No CI for now; tests run locally with `make test`. Before the first push, the private install-page link was scrubbed from history.
 
+## Decided (2026-12-05, change `navigation-history`)
+- **D15: Back and Forward like a browser.** Founder: "implement go back and go forward for easier navigation". Go ▸ Back (⌘[) and Forward (⌘]), as in Xcode, Safari and IntelliJ on macOS, plus the mouse's back/forward buttons. Every jump (definition, usages, quick open, tree, go to line) remembers where it left, per window, up to 100 places, not saved across restarts.
+
 ## Open
 - **Q1: Confirm the agent-proposed viewing aids** marked "agent" in `docs/product/mvp-scope.md`: quick open (WSP-2), tree refresh on focus (WSP-3), find/go to line (EDT-4) and reload on external change (EDT-5). Keep them, or remove some to stay closer to "nothing else"?
 - **Q3: Signed app.** Should there later be a notarised `.app` with a bundled JDK (an Apple Developer account at US$99/yr, and a download of ~45 MB outside artifacts)? For now users install a JDK themselves (`brew install openjdk@21`).

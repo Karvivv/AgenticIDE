@@ -126,8 +126,22 @@ final class Windows {
   }
 
   private static void installHandlers() {
-    if (handlersInstalled || !Desktop.isDesktopSupported()) return;
+    if (handlersInstalled) return;
     handlersInstalled = true;
+    // The mouse's back and forward buttons (EDT-8), in whichever window they are pressed.
+    java.awt.Toolkit.getDefaultToolkit().addAWTEventListener(e -> {
+      if (e instanceof java.awt.event.MouseEvent m && m.getID() == java.awt.event.MouseEvent.MOUSE_PRESSED
+          && (m.getButton() == 4 || m.getButton() == 5)) {
+        java.awt.Component c = m.getComponent();
+        java.awt.Window win = c instanceof java.awt.Window w ? w : SwingUtilities.getWindowAncestor(c);
+        if (win instanceof MainWindow w) {
+          m.consume();
+          if (m.getButton() == 4) w.goBack();
+          else w.goForward();
+        }
+      }
+    }, java.awt.AWTEvent.MOUSE_EVENT_MASK);
+    if (!Desktop.isDesktopSupported()) return;
     Desktop d = Desktop.getDesktop();
     if (d.isSupported(Desktop.Action.APP_OPEN_FILE)) {
       d.setOpenFileHandler(e -> SwingUtilities.invokeLater(() -> {

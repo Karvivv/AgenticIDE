@@ -6,6 +6,7 @@ import ide.editor.TextFiles;
 import ide.editor.Theme;
 import ide.java.JavaService;
 import ide.java.LibrarySources;
+import ide.workspace.NavigationHistory;
 import ide.workspace.PathRefs;
 import ide.workspace.RecentFolders;
 import ide.workspace.Session;
@@ -90,6 +91,9 @@ final class MainWindow extends JFrame implements EditorTab.Host {
   private JavaService java;
   private Runnable onFirstProblems;
   private final JMenu recentMenu = new JMenu("Open Recent");
+  /** Back/Forward through this window's jumps (EDT-8). */
+  private final NavigationHistory nav = new NavigationHistory();
+  private boolean navigating;
   private final JMenu windowMenu = new JMenu("Window");
   private final javax.swing.JCheckBoxMenuItem askWhere = new javax.swing.JCheckBoxMenuItem("Ask Where to Open Folders");
   private long lastActive = System.currentTimeMillis();
@@ -308,6 +312,7 @@ final class MainWindow extends JFrame implements EditorTab.Host {
   void openWorkspace(Path dir) {
     saveSession(); // the folder being left
     if (!closeAllTabs()) return;
+    nav.clear(); // history belongs to a project
     if (java != null) java.close();
     workspace = dir.toAbsolutePath().normalize();
     if (!BENCH) PREFS.put("lastWorkspace", workspace.toString()); // bench runs must not change the user's (PRF-1.6)
@@ -480,6 +485,11 @@ final class MainWindow extends JFrame implements EditorTab.Host {
       status("Not found: " + file);
       return;
     }
+    NavigationHistory.Location from = currentLocation();
+    boolean sameFile = from != null && from.file().equals(file.toAbsolutePath().normalize());
+    if (!navigating && !restoring && from != null && !(sameFile && (offset < 0 || offset == from.offset()))) {
+      nav.jumped(from);
+    }
     for (int i = tabs.getTabCount() - 1; i >= 0; i--) {
       if (!(tabs.getComponentAt(i) instanceof EditorTab)) tabs.removeTabAt(i);
     }
@@ -639,6 +649,42 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     return java;
   }
 
+  // ---------------------------------------------------------------- back and forward (EDT-8)
+
+  private NavigationHistory.Location currentLocation() {
+    EditorTab t = current();
+    return t == null ? null : new NavigationHistory.Location(t.buffer.path(), t.editor.getCaretPosition());
+  }
+
+  @Override
+  public void willJump() {
+    if (!navigating && !restoring) nav.jumped(currentLocation());
+  }
+
+  void goBack() {
+    navigate(true);
+  }
+
+  void goForward() {
+    navigate(false);
+  }
+
+  private void navigate(boolean back) {
+    NavigationHistory.Location here = currentLocation();
+    java.util.function.Predicate<NavigationHistory.Location> exists = l -> Files.isRegularFile(l.file());
+    NavigationHistory.Location target = back ? nav.back(here, exists) : nav.forward(here, exists);
+    if (target == null) {
+      status(back ? "Nothing to go back to" : "Nothing to go forward to");
+      return;
+    }
+    navigating = true;
+    try {
+      open(target.file(), target.offset(), "");
+    } finally {
+      navigating = false;
+    }
+  }
+
   @Override
   public Path workspace() {
     return workspace;
@@ -765,6 +811,9 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     item(view, "Toggle File Tree", KeyStroke.getKeyStroke(KeyEvent.VK_1, MENU), this::toggleTree);
     item(view, "Next Tab", KeyStroke.getKeyStroke(KeyEvent.VK_RIGHT, MENU | InputEvent.ALT_DOWN_MASK), () -> cycleTab(1));
     item(view, "Previous Tab", KeyStroke.getKeyStroke(KeyEvent.VK_LEFT, MENU | InputEvent.ALT_DOWN_MASK), () -> cycleTab(-1));
+    JMenu go = new JMenu("Go");
+    item(go, "Back", KeyStroke.getKeyStroke(KeyEvent.VK_OPEN_BRACKET, MENU), this::goBack);
+    item(go, "Forward", KeyStroke.getKeyStroke(KeyEvent.VK_CLOSE_BRACKET, MENU), this::goForward);
     JMenu code = new JMenu("Code");
     item(code, "Complete", KeyStroke.getKeyStroke(KeyEvent.VK_SPACE, InputEvent.CTRL_DOWN_MASK), () -> withTab(EditorTab::complete));
     item(code, "Go to Definition", KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0), () -> withTab(EditorTab::goToDefinition));
@@ -774,6 +823,7 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     bar.add(file);
     bar.add(edit);
     bar.add(view);
+    bar.add(go);
     bar.add(code);
     bar.add(windowMenu);
     return bar;

@@ -27,7 +27,7 @@ window in under a second on a warm start.
 ## Features
 | | |
 |---|---|
-| **View** | File tree, tabs, quick open (⌘P), find (⌘F), go to line (⌘L) |
+| **View** | File tree, tabs, quick open (⌘P), find (⌘F), go to line (⌘L), Back and Forward through your jumps (⌘[ ⌘] or the mouse's side buttons) |
 | **Edit** | Undo/redo; saving keeps encoding and line endings; files an agent changes on disk reload |
 | **Java** | Completion (`.` or ⌃Space), go to definition (⌘-click, F12; JDK and library classes open read-only), find usages (⌥F7), problems underlined |
 | **Markdown** | Live preview beside the source (⇧⌘V cycles split / preview / source), for any project |

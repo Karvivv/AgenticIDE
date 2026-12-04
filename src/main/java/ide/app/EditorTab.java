@@ -63,6 +63,9 @@ final class EditorTab extends JPanel {
     void copyToClipboard(String text);
 
     void findUsages(EditorTab tab, int offset);
+
+    /** A jump inside this tab is about to happen; remember where it leaves (EDT-8). */
+    void willJump();
   }
 
   private static final int PROBLEMS_DELAY = 400;
@@ -497,7 +500,9 @@ final class EditorTab extends JPanel {
     String in = JOptionPane.showInputDialog(this, "Go to line:", "Go to Line", JOptionPane.PLAIN_MESSAGE);
     if (in == null) return;
     try {
-      editor.reveal(Finder.lineStart(buffer.document(), Integer.parseInt(in.strip())));
+      int target = Finder.lineStart(buffer.document(), Integer.parseInt(in.strip()));
+      host.willJump();
+      editor.reveal(target);
     } catch (NumberFormatException e) {
       host.status("Not a line number: " + in);
     }
