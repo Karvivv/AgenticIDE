@@ -132,6 +132,7 @@ public final class Theme {
 
   /** A text field in the palette: Aqua would draw it white in dark mode too. */
   public static void field(javax.swing.JTextField f) {
+    if (javax.swing.UIManager.getLookAndFeel().getClass().getName().startsWith("com.formdev.flatlaf")) return;
     f.setBackground(BACKGROUND);
     f.setForeground(FOREGROUND);
     f.setCaretColor(FOREGROUND);

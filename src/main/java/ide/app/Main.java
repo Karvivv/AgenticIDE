@@ -31,12 +31,7 @@ public final class Main {
     CompletableFuture<LaunchTarget> launch = new CompletableFuture<>();
     SwingUtilities.invokeLater(
         () -> {
-          try {
-            UIManager.setLookAndFeel(UIManager.getSystemLookAndFeelClassName());
-          } catch (Exception ignored) {
-            // Default look and feel is fine.
-          }
-          Styles.systemFont();
+          Styles.lookAndFeel();
           LaunchTarget target = launch.join();
           ToolTipManager.sharedInstance().setInitialDelay(300);
           if (bench) System.out.println("BENCH laf_ms=" + sinceStart());

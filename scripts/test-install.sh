@@ -44,6 +44,11 @@ AGENTICIDE_APPS="$work/A3" AGENTICIDE_BIN="$work/b3" bash dist/agenticide-instal
   || { cat "$work/src-out.txt"; fail "source installer failed"; }
 [ -x "$work/A3/AgenticIDE.app/Contents/MacOS/AgenticIDE" ] || fail "source installer made no app"
 [ -s "$work/A3/AgenticIDE.app/Contents/Resources/AgenticIDE.icns" ] || fail "source installer made no icon"
+for a in "$app" "$work/A3/AgenticIDE.app"; do
+  "$jdk/bin/jar" tf "$a/Contents/Resources/AgenticIDE.jar" | grep -q '^com/formdev/flatlaf/FlatLaf.class$' || fail "FlatLaf missing from $a"
+  unzip -p "$a/Contents/Resources/AgenticIDE.jar" META-INF/MANIFEST.MF | grep -q 'Multi-Release: true' || fail "jar not multi-release: $a"
+  [ -s "$a/Contents/Resources/THIRD-PARTY-NOTICES.txt" ] || fail "third-party notice missing: $a"
+done
 "$(cat "$work/A3/AgenticIDE.app/Contents/Resources/java_home")/bin/jar" tf "$work/A3/AgenticIDE.app/Contents/Resources/AgenticIDE.jar" \
   | grep -q 'ide/java/JavaAnalyzer.class' || fail "source-built jar is incomplete"
 

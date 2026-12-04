@@ -1,11 +1,12 @@
 load("@rules_java//java:defs.bzl", "java_binary", "java_library")
 
-# The whole app: JDK only, no runtime dependencies (ADR-0001).
+# The whole app: the JDK plus FlatLaf for the look (ADR-0002).
 java_library(
     name = "lib",
     srcs = glob(["ide/**/*.java"]),
     javacopts = ["-Xlint:all,-serial,-processing", "-Werror"],
     visibility = ["//visibility:public"],
+    deps = ["@flatlaf//jar"],
 )
 
 # PRF-1.1 flags for `bazel run`; the installed app uses the same ones (packaging/install.sh).

@@ -115,4 +115,21 @@ class AppTest {
     assertEquals(List.of(b), LaunchTarget.parse(List.of(), Path.of("/"), List.of(), b).workspaces(),
         "nothing remembered: the last folder");
   }
+
+  @Test
+  @DisplayName("EDT-7.4 the whole UI follows the theme: FlatLaf's macOS theme in the palette's colours")
+  void flatLaf() throws Exception {
+    javax.swing.LookAndFeel before = javax.swing.UIManager.getLookAndFeel();
+    try {
+      Styles.lookAndFeel();
+      assertTrue(Styles.flat(), "FlatLaf is active");
+      String laf = javax.swing.UIManager.getLookAndFeel().getClass().getSimpleName();
+      assertEquals(ide.editor.Theme.ACTIVE.dark() ? "FlatMacDarkLaf" : "FlatMacLightLaf", laf);
+      assertEquals(ide.editor.Theme.TREE_SELECTION, javax.swing.UIManager.getColor("Tree.selectionBackground"));
+      assertEquals(ide.editor.Theme.SIDEBAR, javax.swing.UIManager.getColor("TabbedPane.background"));
+      assertEquals(ide.editor.Theme.ACCENT, javax.swing.UIManager.getColor("TabbedPane.underlineColor"));
+    } finally {
+      javax.swing.UIManager.setLookAndFeel(before);
+    }
+  }
 }

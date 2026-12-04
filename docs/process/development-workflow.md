@@ -27,5 +27,5 @@ Tests carry the ID in their display name: `@DisplayName("EDT-2.1 save keeps CRLF
 - [ ] Scenario tests named by ID; logic in UI-free classes and tested headless.
 - [ ] Edge cases: empty file, huge file, binary file, missing folder, incomplete code.
 - [ ] Nothing slow on the EDT; the performance budget still holds (`make bench` when touching startup, painting or analysis).
-- [ ] No new runtime dependency without founder approval (ADR-0001).
+- [ ] No new runtime dependency without founder approval (ADR-0001; FlatLaf is the one approved, ADR-0002).
 - [ ] Spec, docs and `tasks.md` updated in the same commit as the code.

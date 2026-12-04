@@ -40,7 +40,9 @@ public final class FindBar extends JPanel {
     JButton close = new JButton("✕");
     for (JButton b : new JButton[] {prev, next, close}) {
       b.setFocusable(false);
-      b.putClientProperty("JButton.buttonType", "toolbar");
+      // Borderless toolbar buttons: Aqua and FlatLaf name the style differently.
+      b.putClientProperty("JButton.buttonType",
+          javax.swing.UIManager.getLookAndFeel().getClass().getName().startsWith("com.formdev") ? "toolBarButton" : "toolbar");
     }
     prev.addActionListener(e -> find(false, false));
     next.addActionListener(e -> find(true, false));

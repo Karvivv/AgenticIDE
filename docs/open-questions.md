@@ -24,6 +24,9 @@ Answers are recorded here, or in the relevant ADR/spec, and then removed from th
 ## Decided (2026-12-05, change `multi-window`)
 - **D12: Multiple windows, one project each.** Opening a folder while a project is open asks "This Window / New Window", with "Don't ask again" (File ▸ Ask Where to Open Folders turns it back on). A folder already open is brought forward. Every window open at quit comes back at launch. All windows share one process with a 512 MB heap cap, and a window unused for 10 minutes releases its Java analysis (it rebuilds on demand), so the memory budget stays at ≤ 350 MB for one project.
 
+## Decided (2026-12-05, change `flatlaf-look`)
+- **D13: Use FlatLaf for the look** (ADR-0002), after a trial in the app ("This is good"). It is the app's only runtime dependency (1.05 MB, Apache-2.0), pinned by checksum and carried inside the plain-text installer so installing stays offline. It costs about 0.25 s at startup under heavy load; menus, dialogs and fields now follow the light/dark theme.
+
 ## Open
 - **Q1: Confirm the agent-proposed viewing aids** marked "agent" in `docs/product/mvp-scope.md`: quick open (WSP-2), tree refresh on focus (WSP-3), find/go to line (EDT-4) and reload on external change (EDT-5). Keep them, or remove some to stay closer to "nothing else"?
 - **Q3: Signed app.** Should there later be a notarised `.app` with a bundled JDK (an Apple Developer account at US$99/yr, and a download of ~45 MB outside artifacts)? For now users install a JDK themselves (`brew install openjdk@21`).

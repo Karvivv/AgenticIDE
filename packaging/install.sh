@@ -63,6 +63,11 @@ APP="$APPS_DIR/AgenticIDE.app"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$BIN_DIR"
 cp "$JAR" "$APP/Contents/Resources/AgenticIDE.jar"
 printf '%s\n' "$JDK" > "$APP/Contents/Resources/java_home"
+cat > "$APP/Contents/Resources/THIRD-PARTY-NOTICES.txt" <<'NOTICES'
+AgenticIDE includes FlatLaf 3.8 (https://www.formdev.com/flatlaf/)
+Copyright (C) 2019-2026 FormDev Software GmbH. Licensed under the Apache License, Version 2.0.
+The licence text is inside AgenticIDE.jar at META-INF/LICENSE, and at https://www.apache.org/licenses/LICENSE-2.0
+NOTICES
 
 # The icon (PLT-3.2): drawn by the app's own code at every size macOS wants, packed with iconutil. Optional:
 # without it the app still installs, with the generic icon.

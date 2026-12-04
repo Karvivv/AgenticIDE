@@ -3,7 +3,7 @@
 Status: **Implemented** · 2026-11-28
 
 ## Shape
-One Swing process, no runtime dependencies (ADR-0001). Five packages under `src/main/java/ide/`:
+One Swing process; its only runtime dependency is FlatLaf, for the look (ADR-0001, ADR-0002). Five packages under `src/main/java/ide/`:
 
 | Package | Responsibility | UI-free core (unit-tested) |
 |---|---|---|
@@ -37,6 +37,6 @@ One Swing process, no runtime dependencies (ADR-0001). Five packages under `src/
 | Resident memory with a Java file analysed | 139–219 MB | ≤ 350 MB |
 | First Java analysis after launch | ~1.7–2.1 s from process start | — |
 | 5 MB file open | < 500 ms (unit test) | ≤ 500 ms |
-| App size | 173 KB jar, no dependencies | — |
+| App size | 1.3 MB jar, of which FlatLaf is about 1.05 MB (ADR-0002) | — |
 
 Notes: most of the launch time is the JDK's own AWT and look-and-feel start-up. The CDS archive is written when the app quits normally, so the very first launch after installing is slower (~2–5 s). Re-run `make bench` on an idle machine for a clean number.

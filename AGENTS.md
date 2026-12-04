@@ -25,7 +25,7 @@ Read only the files relevant to the task. Do not copy requirements between these
 
 ## Founder approval required before
 - Scope or UX changes; features not in `mvp-scope.md` (anything that runs, builds or debugs code is out, D5)
-- New runtime dependencies (the app has none, ADR-0001), new external services or costs
+- New runtime dependencies (the app has exactly one, FlatLaf, ADR-0002), new external services or costs
 - Changing how the app is distributed (D6)
 - Force-pushes, rewriting git history, deleting user files
 
@@ -38,7 +38,7 @@ make bench    # startup time and memory against the budget in docs/architecture/
 ```
 
 ## Architecture rules
-- **Runtime dependencies: none.** JDK only (Swing, `javax.tools`/`com.sun.source` for Java analysis). Tests use JUnit (test-only). See ADR-0001.
+- **Runtime dependencies: one.** The JDK (Swing, `javax.tools`/`com.sun.source` for Java analysis) plus FlatLaf for the look, pinned by SHA-256 (ADR-0002). Nothing else without founder approval. Tests use JUnit (test-only). See ADR-0001, ADR-0002.
 - **Packages:** `ide.app` (window, actions), `ide.workspace` (folders, tree, quick open), `ide.editor` (buffers, views, lexers), `ide.markdown` (renderer, preview), `ide.java` (project model, analyzer). UI-free logic sits in plain classes so it can be unit-tested headless.
 - **Never block the UI thread.** File walks and Java analysis run on background threads; results apply on the EDT only if still current.
 - **Never run the opened project.** No build tools, no processes, no network; the classpath comes only from files already on disk (D5).

@@ -32,6 +32,69 @@ import javax.swing.tree.TreeCellRenderer;
 final class Styles {
   private Styles() {}
 
+  // ---------------------------------------------------------------- look and feel
+
+  /** True when FlatLaf is the look and feel; the hand-made UIs below then step aside for FlatLaf's own. */
+  private static boolean flat;
+
+  static boolean flat() {
+    return flat;
+  }
+
+  /**
+   * FlatLaf's macOS light or dark theme, following the palette (EDT-7, ADR-0002), tuned to the palette's colours;
+   * Java's Aqua look with the SF font if FlatLaf can't start.
+   */
+  static void lookAndFeel() {
+    // FlatLaf would extract and load its macOS native library on every launch (~0.2 s); it only serves features
+    // AgenticIDE doesn't use (custom window buttons, FlatLaf's own file chooser), so skip it (PRF-1.2).
+    if (System.getProperty("flatlaf.useNativeLibrary") == null) System.setProperty("flatlaf.useNativeLibrary", "false");
+    try {
+      com.formdev.flatlaf.FlatLaf.setGlobalExtraDefaults(java.util.Map.of("@accentColor", hex(Theme.ACCENT)));
+      flat = Theme.ACTIVE.dark() ? com.formdev.flatlaf.themes.FlatMacDarkLaf.setup()
+          : com.formdev.flatlaf.themes.FlatMacLightLaf.setup();
+    } catch (LinkageError | RuntimeException e) {
+      flat = false;
+    }
+    if (!flat) {
+      try {
+        javax.swing.UIManager.setLookAndFeel(javax.swing.UIManager.getSystemLookAndFeelClassName());
+      } catch (Exception ignored) {
+        // The default look and feel is fine.
+      }
+      systemFont();
+      return;
+    }
+    javax.swing.UIDefaults d = javax.swing.UIManager.getDefaults();
+    d.put("Tree.background", Theme.SIDEBAR);
+    d.put("Tree.selectionBackground", Theme.TREE_SELECTION);
+    d.put("Tree.selectionInactiveBackground", Theme.TREE_SELECTION_INACTIVE);
+    d.put("Tree.selectionForeground", Theme.FOREGROUND);
+    d.put("Tree.selectionInactiveForeground", Theme.FOREGROUND);
+    d.put("Tree.selectionArc", 8);
+    d.put("Tree.selectionInsets", new Insets(0, 6, 0, 6));
+    d.put("Tree.rowHeight", 24);
+    d.put("TabbedPane.background", Theme.SIDEBAR);
+    d.put("TabbedPane.selectedBackground", Theme.BACKGROUND);
+    d.put("TabbedPane.underlineColor", Theme.ACCENT);
+    d.put("TabbedPane.inactiveUnderlineColor", Theme.MUTED);
+    d.put("TabbedPane.hoverColor", Theme.HOVER);
+    d.put("TabbedPane.tabHeight", 32);
+    d.put("TabbedPane.contentAreaColor", Theme.BORDER);
+    d.put("TabbedPane.showTabSeparators", true);
+    d.put("ScrollBar.width", 10);
+    d.put("ScrollBar.thumbArc", 999);
+    d.put("ScrollBar.thumbInsets", new Insets(2, 2, 2, 2));
+    d.put("ScrollPane.smoothScrolling", true);
+    d.put("SplitPaneDivider.style", "plain");
+    d.put("SplitPane.dividerSize", 5);
+    d.put("Component.arrowType", "chevron");
+  }
+
+  private static String hex(Color c) {
+    return String.format("#%06X", c.getRGB() & 0xFFFFFF);
+  }
+
   // ---------------------------------------------------------------- fonts
 
   /** Every Swing font becomes the macOS system font (SF) at its own size; Aqua defaults to Lucida Grande. */
@@ -47,6 +110,12 @@ final class Styles {
   // ---------------------------------------------------------------- tabs
 
   static void tabs(JTabbedPane tabs) {
+    if (flat) {
+      tabs.putClientProperty("JTabbedPane.tabType", "underlined");
+      tabs.putClientProperty("JTabbedPane.scrollButtonsPolicy", "asNeededSingle");
+      tabs.setFocusable(false);
+      return;
+    }
     tabs.setUI(new FlatTabsUI());
     tabs.setBackground(Theme.SIDEBAR);
     tabs.setOpaque(true);
@@ -114,6 +183,11 @@ final class Styles {
 
   /** Thin rounded thumbs on the view's own background, no arrow buttons. */
   static void scrollBars(JScrollPane scroll, Color track) {
+    if (flat) {
+      scroll.getVerticalScrollBar().setBackground(track);
+      scroll.getHorizontalScrollBar().setBackground(track);
+      return;
+    }
     for (JScrollBar bar : new JScrollBar[] {scroll.getVerticalScrollBar(), scroll.getHorizontalScrollBar()}) {
       bar.setUI(new ThinScrollBarUI(track));
       bar.setOpaque(true);
@@ -183,6 +257,12 @@ final class Styles {
 
   /** A thin divider: one border-coloured line between the two sides' backgrounds. */
   static void split(JSplitPane split, Color before, Color after) {
+    if (flat) {
+      split.setBackground(after);
+      split.setBorder(null);
+      split.setContinuousLayout(true);
+      return;
+    }
     split.setUI(
         new BasicSplitPaneUI() {
           @Override
@@ -218,6 +298,11 @@ final class Styles {
   // ---------------------------------------------------------------- sidebar tree
 
   static void tree(JTree tree) {
+    if (flat) {
+      tree.setCellRenderer(new FileRenderer());
+      tree.setBorder(BorderFactory.createEmptyBorder(6, 0, 6, 0));
+      return;
+    }
     Icon expanded = javax.swing.UIManager.getIcon("Tree.expandedIcon");
     Icon collapsed = javax.swing.UIManager.getIcon("Tree.collapsedIcon");
     BasicTreeUI ui =

@@ -2,8 +2,16 @@ module(name = "agenticide", version = "0.1.0")
 
 bazel_dep(name = "rules_java", version = "9.9.0")
 
-# Test-only dependency (D5): JUnit's single console jar, pinned by checksum. The app itself has no dependencies.
 http_jar = use_repo_rule("@bazel_tools//tools/build_defs/repo:http.bzl", "http_jar")
+
+# The app's one runtime dependency (ADR-0002, trial): FlatLaf, a modern Swing look, Apache-2.0, pinned by checksum.
+http_jar(
+    name = "flatlaf",
+    sha256 = "8d8489dee6b9512a669be7670fd2d010f6a7dcfb23b622329ce3c61f8529e76b",
+    urls = ["https://repo1.maven.org/maven2/com/formdev/flatlaf/3.8/flatlaf-3.8.jar"],
+)
+
+# Test-only dependency (D5): JUnit's single console jar, pinned by checksum.
 
 http_jar(
     name = "junit_console",
