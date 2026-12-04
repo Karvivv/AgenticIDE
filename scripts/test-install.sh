@@ -20,6 +20,7 @@ grep -q -- "-Xmx512m" "$app/Contents/MacOS/AgenticIDE" || fail "launcher lacks P
 jdk="$(cat "$app/Contents/Resources/java_home")"
 "$jdk/bin/java" --list-modules | grep -q '^jdk.compiler@' || fail "chosen JDK has no compiler"
 
+"$jdk/bin/java" scripts/prefs-snapshot.java >"$work/prefs-before.txt"
 # The installed launcher really starts the app: bench mode prints its startup time and exits on our kill.
 AGENTICIDE_JAVA_OPTS="-Dide.bench=true -Djava.awt.headless=false" "$app/Contents/MacOS/AgenticIDE" "$PWD" >"$work/run.txt" 2>&1 &
 pid=$!
@@ -27,6 +28,8 @@ for _ in $(seq 1 100); do grep -q "BENCH ready" "$work/run.txt" 2>/dev/null && b
 kill "$pid" 2>/dev/null || true
 wait "$pid" 2>/dev/null || true
 grep -q "BENCH ready" "$work/run.txt" || { cat "$work/run.txt"; fail "installed app did not start"; }
+"$jdk/bin/java" scripts/prefs-snapshot.java >"$work/prefs-after.txt"
+diff -q "$work/prefs-before.txt" "$work/prefs-after.txt" >/dev/null || fail "PRF-1.6: starting the app in bench mode changed the user's settings"
 
 # Without a usable JDK the installer stops with instructions.
 sed 's/^    if jdk_ok "\$c"; then/    if false; then/' dist/install.sh >"$work/install-nojdk.sh"

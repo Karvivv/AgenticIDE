@@ -5,3 +5,4 @@ PLT-1.1 make test (bazel test //... exits non-zero on any failure)
 PLT-1.2 scripts/check-traceability.sh itself, run by make test
 PLT-2.1 scripts/test-install.sh (make test-install) installs the jar and the plain-text source installer into temporary folders and checks the bundles
 PLT-3.2 scripts/test-install.sh (make test-install) checks the bundle name, AgenticIDE.icns and CFBundleIconFile for both installers
+PRF-1.6 scripts/bench.sh and scripts/test-install.sh snapshot the ide/app preferences before and after and fail on any change

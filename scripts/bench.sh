@@ -12,6 +12,8 @@ trap 'rm -rf "$work"' EXIT
 
 AGENTICIDE_APPS="$work/Applications" AGENTICIDE_BIN="$work/bin" bash dist/install.sh dist/AgenticIDE.jar >/dev/null
 launcher="$work/Applications/AgenticIDE.app/Contents/MacOS/AgenticIDE"
+jdk="$(cat "$work/Applications/AgenticIDE.app/Contents/Resources/java_home")"
+"$jdk/bin/java" scripts/prefs-snapshot.java >"$work/prefs-before.txt"
 file="$PWD/src/main/java/ide/java/JavaAnalyzer.java"
 
 best_start=999999
@@ -41,8 +43,15 @@ for run in $(seq 1 $RUNS); do
   if [ "$rss_mb" -gt "$worst_rss" ]; then worst_rss="$rss_mb"; fi
 done
 
+# PRF-1.6: the runs above must not have changed the user's own settings (last folder, windows, sessions).
+"$jdk/bin/java" scripts/prefs-snapshot.java >"$work/prefs-after.txt"
+if ! diff -q "$work/prefs-before.txt" "$work/prefs-after.txt" >/dev/null; then
+  diff "$work/prefs-before.txt" "$work/prefs-after.txt" | sed 's/session\.[0-9a-f]*=.*/session.…/' >&2
+  echo "PRF-1.6 FAIL: the benchmark changed the user's AgenticIDE settings (or the app was used meanwhile)" >&2
+  exit 1
+fi
+
 # Context: an empty Swing window on the same JDK and flags, warm. The machine's own floor for PRF-1.2.
-jdk="$(cat "$work/Applications/AgenticIDE.app/Contents/Resources/java_home")"
 mkdir -p "$work/bare"
 cat >"$work/bare/Bare.java" <<'JAVA'
 public class Bare {

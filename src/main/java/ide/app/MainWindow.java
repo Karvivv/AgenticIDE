@@ -310,7 +310,7 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     if (!closeAllTabs()) return;
     if (java != null) java.close();
     workspace = dir.toAbsolutePath().normalize();
-    PREFS.put("lastWorkspace", workspace.toString());
+    if (!BENCH) PREFS.put("lastWorkspace", workspace.toString()); // bench runs must not change the user's (PRF-1.6)
     setTitle(workspace.getFileName() + " — AgenticIDE");
     model = new FileTreeModel(FileNode.root(workspace));
     tree.setModel(model);
