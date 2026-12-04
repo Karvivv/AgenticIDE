@@ -46,7 +46,7 @@ You need macOS 12 or later and a **JDK 21 or newer** (a full JDK, since intellis
 Build it from source with Bazel (`brew install bazelisk`), then install:
 
 ```bash
-git clone https://github.com/<org>/agenticide.git && cd agenticide
+git clone https://github.com/Karvivv/agenticide.git && cd agenticide
 make dist                  # builds dist/AgenticIDE.jar, dist/install.sh and dist/agenticide-install.txt
 bash dist/install.sh       # creates ~/Applications/AgenticIDE.app and the `agenticide` command
 ```
