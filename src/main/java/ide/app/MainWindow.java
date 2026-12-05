@@ -9,6 +9,7 @@ import ide.java.LibrarySources;
 import ide.workspace.NavigationHistory;
 import ide.workspace.PathRefs;
 import ide.workspace.RecentFolders;
+import ide.workspace.WebPages;
 import ide.workspace.Session;
 import ide.workspace.FileIndex;
 import ide.workspace.FileNode;
@@ -74,6 +75,7 @@ final class MainWindow extends JFrame implements EditorTab.Host {
   static final KeyStroke COPY_RELATIVE_PATH = null;
   static final KeyStroke COPY_REFERENCE =
       KeyStroke.getKeyStroke(KeyEvent.VK_C, MENU | InputEvent.SHIFT_DOWN_MASK | InputEvent.ALT_DOWN_MASK);
+  static final KeyStroke OPEN_IN_BROWSER = KeyStroke.getKeyStroke(KeyEvent.VK_B, MENU | InputEvent.ALT_DOWN_MASK);
   static final KeyStroke FIND_USAGES = KeyStroke.getKeyStroke(KeyEvent.VK_F7, InputEvent.ALT_DOWN_MASK);
 
   private final JTabbedPane tabs = new JTabbedPane();
@@ -705,6 +707,35 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     }
   }
 
+  /** Hands an HTML file to the browser macOS uses for web pages (WSP-6, D16); it never saves the file. */
+  @Override
+  public void openInBrowser(Path file) {
+    if (!WebPages.isWebPage(file)) {
+      status("Open in Browser works on .html, .htm and .xhtml files");
+      return;
+    }
+    if (!Files.isRegularFile(file)) {
+      status(file.getFileName() + " is not on disk");
+      return;
+    }
+    if (!Desktop.isDesktopSupported() || !Desktop.getDesktop().isSupported(Desktop.Action.BROWSE)) {
+      status("Opening a browser is not supported here");
+      return;
+    }
+    boolean unsaved = open.all().stream().anyMatch(t -> file.equals(t.buffer.path()) && t.buffer.isDirty());
+    Thread.ofVirtual().start(() -> {
+      String message;
+      try {
+        Desktop.getDesktop().browse(WebPages.address(file));
+        message = WebPages.opened(file, unsaved);
+      } catch (IOException | RuntimeException e) {
+        message = "Could not open the browser: " + e.getMessage();
+      }
+      String m = message;
+      SwingUtilities.invokeLater(() -> status(m));
+    });
+  }
+
   // ---------------------------------------------------------------- find usages (JIN-5)
 
   @Override
@@ -750,6 +781,9 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     popupItem(m, "Copy Path", () -> copyToClipboard(PathRefs.absolute(n.path())));
     popupItem(m, "Copy Relative Path", () -> copyToClipboard(PathRefs.relative(workspace, n.path())));
     m.addSeparator();
+    if (WebPages.isWebPage(n.path()) && Files.isRegularFile(n.path())) {
+      popupItem(m, "Open in Browser", () -> openInBrowser(n.path()));
+    }
     popupItem(m, "Reveal in Finder", () -> revealInFinder(n.path()));
     m.show(tree, e.getX(), e.getY());
   }
@@ -775,6 +809,7 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     file.add(recentMenu);
     rebuildRecentMenu();
     item(file, "Quick Open…", KeyStroke.getKeyStroke(KeyEvent.VK_P, MENU), this::quickOpen);
+    item(file, "Open in Browser", OPEN_IN_BROWSER, () -> withTab(t -> openInBrowser(t.buffer.path())));
     file.addSeparator();
     item(file, "Save", KeyStroke.getKeyStroke(KeyEvent.VK_S, MENU), () -> withTab(EditorTab::save));
     item(file, "Save All", KeyStroke.getKeyStroke(KeyEvent.VK_S, MENU | InputEvent.ALT_DOWN_MASK),
