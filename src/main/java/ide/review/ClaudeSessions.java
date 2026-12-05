@@ -62,6 +62,26 @@ public final class ClaudeSessions {
     return out;
   }
 
+  /**
+   * The newest live session that is not for {@code project}, so the comment box can say where Claude Code is
+   * listening instead (REV-2.7); null when there is none.
+   */
+  public static Session otherProject(Path registry, Path project) {
+    Path proj = project.toAbsolutePath().normalize();
+    Session best = null;
+    if (!Files.isDirectory(registry)) return null;
+    try (DirectoryStream<Path> files = Files.newDirectoryStream(registry, "*.json")) {
+      for (Path f : files) {
+        Session s = read(f);
+        if (s == null || !alive(s.pid()) || s.cwd().startsWith(proj) || proj.startsWith(s.cwd())) continue;
+        if (best == null || s.started() > best.started()) best = s;
+      }
+    } catch (IOException e) {
+      return best;
+    }
+    return best;
+  }
+
   private static Session read(Path f) {
     try {
       Map<String, Object> m = Json.object(Json.parse(Files.readString(f, UTF_8)));

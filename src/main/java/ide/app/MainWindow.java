@@ -710,9 +710,9 @@ final class MainWindow extends JFrame implements EditorTab.Host {
 
   /** Comment for Agent… (REV-1, REV-2). */
   @Override
-  public void commentForAgent(ide.review.ReviewComment draft, Path file) {
-    Path project = workspace != null ? workspace : file.getParent();
-    new ReviewCommentDialog(this, draft, project, this::status).setVisible(true);
+  public void commentForAgent(EditorTab tab, ide.review.ReviewComment draft) {
+    Path project = workspace != null ? workspace : tab.buffer.path().getParent();
+    ReviewCommentCard.show(getRootPane(), tab.editor, tab.scroll(), draft, project, this::status);
   }
 
   /** Hands an HTML file to the browser macOS uses for web pages (WSP-6, D16); it never saves the file. */

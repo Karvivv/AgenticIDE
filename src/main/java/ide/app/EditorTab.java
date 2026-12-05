@@ -61,7 +61,7 @@ final class EditorTab extends JPanel {
     void revealInFinder(Path file);
 
     /** Opens the Comment for Agent dialog for a comment on {@code file} (REV-1). */
-    void commentForAgent(ide.review.ReviewComment draft, Path file);
+    void commentForAgent(EditorTab tab, ide.review.ReviewComment draft);
 
     /** Opens an HTML file in the Mac's browser (WSP-6). */
     void openInBrowser(Path file);
@@ -390,8 +390,12 @@ final class EditorTab extends JPanel {
 
   void commentForAgent() {
     String file = ide.workspace.PathRefs.relative(host.workspace(), buffer.path());
-    host.commentForAgent(ide.review.ReviewComment.of(file, buffer.document(), editor.getSelectionStart(),
-        editor.getSelectionEnd(), ""), buffer.path());
+    host.commentForAgent(this, ide.review.ReviewComment.of(file, buffer.document(), editor.getSelectionStart(),
+        editor.getSelectionEnd(), ""));
+  }
+
+  JScrollPane scroll() {
+    return scroll;
   }
 
   void findUsages() {
