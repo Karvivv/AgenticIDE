@@ -215,6 +215,21 @@ class ReviewTest {
         .filter(x -> x.cwd().equals(project.resolve("src/main"))).count(), "a parent session serves a sub-project too");
   }
 
+  @Test
+  @DisplayName("REV-2.7 with no session for this project, it names the folder Claude Code is listening in")
+  void otherProject() throws Exception {
+    Files.createDirectories(registry);
+    long live = ProcessHandle.current().pid();
+    assertNull(ClaudeSessions.otherProject(registry, project), "nothing registered");
+    register("1", live, project.resolveSibling("secondbrain"), 1000);
+    register("2", live, project.resolveSibling("notes"), 2000);
+    register("3", Integer.MAX_VALUE, project.resolveSibling("gone"), 3000);
+    assertTrue(ClaudeSessions.forProject(registry, project).isEmpty());
+    assertEquals(project.resolveSibling("notes"), ClaudeSessions.otherProject(registry, project).cwd(), "the newest live one");
+    register("4", live, project, 500);
+    assertEquals(project, ClaudeSessions.forProject(registry, project).get(0).cwd(), "this project's own session is used");
+  }
+
   private void register(String name, long pid, Path cwd, long started) throws IOException {
     Files.writeString(registry.resolve(name + ".json"), Json.write(Map.of("pid", pid, "cwd", cwd.toString(),
         "socket", registry.resolve(name + ".sock").toString(), "started", started)));
