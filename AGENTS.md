@@ -2,7 +2,7 @@
 
 AgenticIDE (D10): a desktop IDE for **reviewing** code, not running it. It shows a project, lets you read and edit files, gives Java intellisense, and previews Markdown, nothing else (`mvp.txt`). The overriding criteria: **superfast and few resources**. Java 21+, Swing, Bazel.
 
-**Status:** MVP change `mvp-review-ide` and the follow-ups `reviewer-ergonomics` (library sources, find usages, right-click menus, theme, name and icon) and `recent-and-session` (native folder picker, recent folders, session restore) , `multi-window`, `flatlaf-look`, `fix-dock-icon`, `navigation-history` and `open-in-browser` (HTML pages in the Mac's browser) are implemented and awaiting founder review (`openspec/changes/`).
+**Status:** MVP change `mvp-review-ide` and the follow-ups `reviewer-ergonomics` (library sources, find usages, right-click menus, theme, name and icon) and `recent-and-session` (native folder picker, recent folders, session restore) , `multi-window`, `flatlaf-look`, `fix-dock-icon`, `navigation-history`, `open-in-browser` (HTML pages in the Mac's browser) and `review-comments` (copy or send review comments to Claude Code) are implemented and awaiting founder review (`openspec/changes/`).
 
 ## Where things live (one source of truth each)
 | Need | Read |
@@ -39,7 +39,7 @@ make bench    # startup time and memory against the budget in docs/architecture/
 
 ## Architecture rules
 - **Runtime dependencies: one.** The JDK (Swing, `javax.tools`/`com.sun.source` for Java analysis) plus FlatLaf for the look, pinned by SHA-256 (ADR-0002). Nothing else without founder approval. Tests use JUnit (test-only). See ADR-0001, ADR-0002.
-- **Packages:** `ide.app` (window, actions), `ide.workspace` (folders, tree, quick open), `ide.editor` (buffers, views, lexers), `ide.markdown` (renderer, preview), `ide.java` (project model, analyzer). UI-free logic sits in plain classes so it can be unit-tested headless.
+- **Packages:** `ide.app` (window, actions), `ide.workspace` (folders, tree, quick open), `ide.editor` (buffers, views, lexers), `ide.markdown` (renderer, preview), `ide.java` (project model, analyzer), `ide.review` (review comments, the Claude Code channel bridge). UI-free logic sits in plain classes so it can be unit-tested headless.
 - **Never block the UI thread.** File walks and Java analysis run on background threads; results apply on the EDT only if still current.
 - **Never run the opened project.** No build tools, no processes, no network; the classpath comes only from files already on disk (D5).
 - Performance budget (`docs/architecture/overview.md`) is a requirement: check `make bench` when touching startup, painting or analysis.

@@ -18,6 +18,11 @@ plutil -lint "$app/Contents/Info.plist" >/dev/null || fail "Info.plist invalid"
 grep -q -- "-Xmx512m" "$app/Contents/MacOS/AgenticIDE" || fail "launcher lacks PRF-1.1 flags"
 [ -x "$work/bin/agenticide" ] || fail "CLI not installed"
 jdk="$(cat "$app/Contents/Resources/java_home")"
+# REV-2.1/2.6: the CLI's --channel mode answers Claude Code's MCP handshake and leaves nothing behind when stdin closes.
+init='{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18"}}'
+chan="$(printf '%s\n' "$init" | AGENTICIDE_JAVA_OPTS="-Dagenticide.channels=$work/ch" "$work/bin/agenticide" --channel)"
+printf '%s' "$chan" | grep -q '"claude/channel"' || { echo "$chan"; fail "agenticide --channel is not a Claude Code channel"; }
+[ -z "$(ls -A "$work/ch" 2>/dev/null)" ] || fail "agenticide --channel left files behind"
 "$jdk/bin/java" --list-modules | grep -q '^jdk.compiler@' || fail "chosen JDK has no compiler"
 
 "$jdk/bin/java" scripts/prefs-snapshot.java >"$work/prefs-before.txt"

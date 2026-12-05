@@ -60,6 +60,9 @@ final class EditorTab extends JPanel {
 
     void revealInFinder(Path file);
 
+    /** Opens the Comment for Agent dialog for a comment on {@code file} (REV-1). */
+    void commentForAgent(ide.review.ReviewComment draft, Path file);
+
     /** Opens an HTML file in the Mac's browser (WSP-6). */
     void openInBrowser(Path file);
 
@@ -348,6 +351,7 @@ final class EditorTab extends JPanel {
     menuItem(m, "Copy Path", MainWindow.COPY_PATH, this::copyPath, true);
     menuItem(m, "Copy Relative Path", MainWindow.COPY_RELATIVE_PATH, this::copyRelativePath, true);
     menuItem(m, "Copy Reference", MainWindow.COPY_REFERENCE, this::copyReference, true);
+    menuItem(m, "Comment for Agent…", MainWindow.COMMENT_FOR_AGENT, this::commentForAgent, true);
     if (java) {
       m.addSeparator();
       menuItem(m, "Go to Definition", KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0), this::goToDefinition, true);
@@ -382,6 +386,12 @@ final class EditorTab extends JPanel {
     host.copyToClipboard(
         ide.workspace.PathRefs.reference(host.workspace(), buffer.path(), buffer.document().getDefaultRootElement(),
             editor.getSelectionStart(), editor.getSelectionEnd()));
+  }
+
+  void commentForAgent() {
+    String file = ide.workspace.PathRefs.relative(host.workspace(), buffer.path());
+    host.commentForAgent(ide.review.ReviewComment.of(file, buffer.document(), editor.getSelectionStart(),
+        editor.getSelectionEnd(), ""), buffer.path());
   }
 
   void findUsages() {
