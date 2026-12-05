@@ -31,7 +31,7 @@ window in under a second on a warm start.
 | **Edit** | Undo/redo; saving keeps encoding and line endings; files an agent changes on disk reload |
 | **Java** | Completion (`.` or ⌃Space), go to definition (⌘-click, F12; JDK and library classes open read-only), find usages (⌥F7), problems underlined |
 | **Markdown** | Live preview beside the source (⇧⌘V cycles split / preview / source), for any project |
-| **Right-click** | Copy Path (⇧⌘C), Copy Relative Path, Copy Reference `path:line` (⌥⇧⌘C) to paste into Claude Code or any agent, Find Usages, Select in Tree, Reveal in Finder |
+| **Right-click** | Copy Path (⇧⌘C), Copy Relative Path, Copy Reference `path:line` (⌥⇧⌘C) to paste into Claude Code or any agent, Find Usages, Select in Tree, Reveal in Finder, and Open in Browser (⌥⌘B) for HTML pages an agent wrote |
 | **Windows** | One project per window (⇧⌘N); asks This/New Window when you open a folder; every window and its tabs come back at launch |
 | **Look** | Follows macOS Light/Dark; colourful syntax; SF fonts |
 

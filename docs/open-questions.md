@@ -33,6 +33,9 @@ Answers are recorded here, or in the relevant ADR/spec, and then removed from th
 ## Decided (2026-12-05, change `navigation-history`)
 - **D15: Back and Forward like a browser.** Founder: "implement go back and go forward for easier navigation". Go ▸ Back (⌘[) and Forward (⌘]), as in Xcode, Safari and IntelliJ on macOS, plus the mouse's back/forward buttons. Every jump (definition, usages, quick open, tree, go to line) remembers where it left, per window, up to 100 places, not saved across restarts.
 
+## Decided (2026-12-05, change `open-in-browser`)
+- **D16: Open HTML pages in the Mac's browser, not inside AgenticIDE.** Founder: "go ahead and support open in browser", after weighing an embedded browser (+100–400 MB, a new dependency) against handing the file to the browser (no extra memory). File ▸ Open in Browser (⌥⌘B) and the right-click menus open `.html`, `.htm` and `.xhtml` files with the browser macOS uses for web pages. The page's scripts and anything it loads run in that browser, not in AgenticIDE, which still runs nothing and makes no network calls (D5 holds for the app); no warning is shown. The browser shows the saved file; AgenticIDE never saves on its behalf.
+
 ## Open
 - **Q1: Confirm the agent-proposed viewing aids** marked "agent" in `docs/product/mvp-scope.md`: quick open (WSP-2), tree refresh on focus (WSP-3), find/go to line (EDT-4) and reload on external change (EDT-5). Keep them, or remove some to stay closer to "nothing else"?
 - **Q3: Signed app.** Should there later be a notarised `.app` with a bundled JDK (an Apple Developer account at US$99/yr, and a download of ~45 MB outside artifacts)? For now users install a JDK themselves (`brew install openjdk@21`).

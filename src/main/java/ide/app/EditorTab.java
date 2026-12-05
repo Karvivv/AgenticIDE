@@ -60,6 +60,9 @@ final class EditorTab extends JPanel {
 
     void revealInFinder(Path file);
 
+    /** Opens an HTML file in the Mac's browser (WSP-6). */
+    void openInBrowser(Path file);
+
     void copyToClipboard(String text);
 
     void findUsages(EditorTab tab, int offset);
@@ -351,6 +354,9 @@ final class EditorTab extends JPanel {
       menuItem(m, "Find Usages", MainWindow.FIND_USAGES, this::findUsages, true);
     }
     m.addSeparator();
+    if (ide.workspace.WebPages.isWebPage(buffer.path())) {
+      menuItem(m, "Open in Browser", MainWindow.OPEN_IN_BROWSER, () -> host.openInBrowser(buffer.path()), true);
+    }
     menuItem(m, "Select in Tree", null, () -> host.selectInTree(buffer.path()), true);
     menuItem(m, "Reveal in Finder", null, () -> host.revealInFinder(buffer.path()), true);
     return m;
