@@ -139,7 +139,14 @@ chmod +x "$APP/Contents/MacOS/AgenticIDE"
 cat > "$BIN_DIR/agenticide" <<CLI
 #!/bin/bash
 # Opens AgenticIDE: agenticide [path]. Without a path it reopens the last folder (WSP-1.7); "agenticide ." opens
-# the current one.
+# the current one. "agenticide --channel" is the Claude Code channel that Claude Code starts itself (REV-2, D17):
+# a small headless JVM that passes review comments from AgenticIDE into the session.
+if [ "\${1:-}" = "--channel" ]; then
+  JDK="\$(cat "$APP/Contents/Resources/java_home" 2>/dev/null)"
+  [ -x "\$JDK/bin/java" ] || JDK="\$(/usr/libexec/java_home -v 21+ 2>/dev/null)"
+  exec "\$JDK/bin/java" -XX:+UseSerialGC -Xms8m -Xmx32m -XX:TieredStopAtLevel=1 -Xss512k -Djava.awt.headless=true \\
+    \$AGENTICIDE_JAVA_OPTS -cp "$APP/Contents/Resources/AgenticIDE.jar" ide.review.ChannelBridge
+fi
 if [ \$# -eq 0 ]; then
   nohup "$APP/Contents/MacOS/AgenticIDE" >/dev/null 2>&1 &
   exit 0
@@ -159,6 +166,7 @@ LSREGISTER=/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchSe
 echo "Installed AgenticIDE $VERSION"
 echo "  App:      $APP   (open it from Finder or Spotlight)"
 echo "  Terminal: agenticide [path]   (no path: reopens the last folder)"
+echo "  Claude:   send review comments to Claude Code: see Help > Connect Claude Code in the app"
 echo "  JDK:      $JDK"
 case ":$PATH:" in
   *":$BIN_DIR:"*) ;;

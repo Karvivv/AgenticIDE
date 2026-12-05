@@ -33,6 +33,7 @@ window in under a second on a warm start.
 | **Markdown** | Live preview beside the source (⇧⌘V cycles split / preview / source), for any project |
 | **Right-click** | Copy Path (⇧⌘C), Copy Relative Path, Copy Reference `path:line` (⌥⇧⌘C) to paste into Claude Code or any agent, Find Usages, Select in Tree, Reveal in Finder, and Open in Browser (⌥⌘B) for HTML pages an agent wrote |
 | **Windows** | One project per window (⇧⌘N); asks This/New Window when you open a folder; every window and its tabs come back at launch |
+| **Review comments** | Select lines, Comment for Agent… (⇧⌘M), write what's wrong, then **Copy** (reference, quoted lines and your comment) or **Send to Claude** straight into a running Claude Code session |
 | **Look** | Follows macOS Light/Dark; colourful syntax; SF fonts |
 
 <p align="center">
@@ -62,6 +63,19 @@ agenticide                    # reopens your last projects
 ```
 
 Uninstall: delete `~/Applications/AgenticIDE.app`, `~/.local/bin/agenticide` and `~/Library/Caches/AgenticIDE`.
+
+### Send review comments to Claude Code
+**Send to Claude** uses a [Claude Code channel](https://code.claude.com/docs/en/channels) (a research preview).
+Set it up once (Help ▸ Connect Claude Code… in the app has these with copy buttons):
+
+```bash
+claude mcp add --scope user agenticide -- ~/.local/bin/agenticide --channel
+claude --dangerously-load-development-channels server:agenticide   # in your project folder
+```
+
+Claude Code starts `agenticide --channel`, a small bridge, for that session. AgenticIDE hands it your comments
+over a local socket only your user can open, and Claude gets each one as a message. Channels need a claude.ai
+login or a Console API key. Without a session, **Copy** works with any agent.
 
 ## Develop
 ```bash

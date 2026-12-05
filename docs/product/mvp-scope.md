@@ -53,6 +53,8 @@ Feature IDs are stable and match the OpenSpec requirement IDs.
 | `PRF-1.5` | Idle windows release their Java analysis | Must | founder (D12) |
 | `PLT-3` | Named AgenticIDE, with its own app icon | Must | founder (D10) |
 | `WSP-4` | File tree right-click menu: copy path / relative path, reveal in Finder | Must | founder (D9) |
+| `REV-1` | Comment for Agent: selection + comment, copied as reference, quoted lines and text (⇧⌘M) | Must | founder (D17) |
+| `REV-2` | Send the comment straight into a running Claude Code session (channel, research preview) | Must | founder (D17) |
 | `WSP-6` | Open HTML pages in the Mac's browser (⌥⌘B, right-click) | Must | founder (D16) |
 
 ## Explicitly out (D5)

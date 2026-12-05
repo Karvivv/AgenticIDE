@@ -76,6 +76,7 @@ final class MainWindow extends JFrame implements EditorTab.Host {
   static final KeyStroke COPY_REFERENCE =
       KeyStroke.getKeyStroke(KeyEvent.VK_C, MENU | InputEvent.SHIFT_DOWN_MASK | InputEvent.ALT_DOWN_MASK);
   static final KeyStroke OPEN_IN_BROWSER = KeyStroke.getKeyStroke(KeyEvent.VK_B, MENU | InputEvent.ALT_DOWN_MASK);
+  static final KeyStroke COMMENT_FOR_AGENT = KeyStroke.getKeyStroke(KeyEvent.VK_M, MENU | InputEvent.SHIFT_DOWN_MASK);
   static final KeyStroke FIND_USAGES = KeyStroke.getKeyStroke(KeyEvent.VK_F7, InputEvent.ALT_DOWN_MASK);
 
   private final JTabbedPane tabs = new JTabbedPane();
@@ -707,6 +708,13 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     }
   }
 
+  /** Comment for Agent… (REV-1, REV-2). */
+  @Override
+  public void commentForAgent(ide.review.ReviewComment draft, Path file) {
+    Path project = workspace != null ? workspace : file.getParent();
+    new ReviewCommentDialog(this, draft, project, this::status).setVisible(true);
+  }
+
   /** Hands an HTML file to the browser macOS uses for web pages (WSP-6, D16); it never saves the file. */
   @Override
   public void openInBrowser(Path file) {
@@ -840,6 +848,7 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     item(edit, "Copy Path", COPY_PATH, () -> withTab(EditorTab::copyPath));
     item(edit, "Copy Relative Path", COPY_RELATIVE_PATH, () -> withTab(EditorTab::copyRelativePath));
     item(edit, "Copy Reference", COPY_REFERENCE, () -> withTab(EditorTab::copyReference));
+    item(edit, "Comment for Agent…", COMMENT_FOR_AGENT, () -> withTab(EditorTab::commentForAgent));
     JMenu view = new JMenu("View");
     item(view, "Cycle Markdown Preview", KeyStroke.getKeyStroke(KeyEvent.VK_V, MENU | InputEvent.SHIFT_DOWN_MASK),
         () -> withTab(EditorTab::cycleView));
@@ -861,6 +870,9 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     bar.add(go);
     bar.add(code);
     bar.add(windowMenu);
+    JMenu help = new JMenu("Help");
+    item(help, "Connect Claude Code…", null, () -> ConnectClaudeDialog.show(this));
+    bar.add(help);
     return bar;
   }
 

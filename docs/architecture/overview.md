@@ -12,6 +12,7 @@ One Swing process; its only runtime dependency is FlatLaf, for the look (ADR-000
 | `ide.editor` | Buffers, tabs, syntax view, gutter, find bar, external-change handling | `TextFiles`, `EditorBuffer`, `JavaLexer`, `StarlarkLexer`, `LineStates`, `Finder`, `ExternalChange` |
 | `ide.markdown` | Markdown → HTML, preview pane | `MarkdownRenderer`, `Links` |
 | `ide.java` | Project model, javac-backed analysis | `JavaProject`, `JavaAnalyzer`, `AnalysisQueue` |
+| `ide.review` | Review comments; the Claude Code channel bridge (`agenticide --channel`, its own small JVM) and finding a session | `ReviewComment`, `Json`, `ChannelBridge`, `ClaudeSessions` |
 
 ## Speed and memory techniques
 - **Painting:** a `PlainView` subclass colours only the visible lines. It lexes one line at a time and keeps a per-line start state (block comments, text blocks), invalidated from the edited line onward. There are no style runs in the document, so a 5 MB file costs about its own text in memory.
