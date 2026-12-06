@@ -21,7 +21,8 @@ window in under a second on a warm start.
 - **Exact Java intellisense** from the JDK's own compiler: completion, go to definition (including into
   JDK and library sources), find usages and problems.
 - **Nothing runs.** It never builds, runs or debugs your project, never starts its build tools, and makes
-  no network calls. The classpath comes only from files already on disk.
+  no network calls. The classpath comes only from files already on disk: Maven's and Gradle's caches, Bazel's
+  external folder, or a classpath file your build writes when you ask it to.
 - **Small.** One process, about 250 MB with a Java project open; one runtime dependency (FlatLaf, for the look).
 
 ## Features
@@ -29,7 +30,7 @@ window in under a second on a warm start.
 |---|---|
 | **View** | File tree, tabs, quick open (⌘P), find (⌘F), go to line (⌘L), Back and Forward through your jumps (⌘[ ⌘] or the mouse's side buttons) |
 | **Edit** | Undo/redo; saving keeps encoding and line endings; files an agent changes on disk reload |
-| **Java** | Completion (`.` or ⌃Space), go to definition (⌘-click, F12; JDK and library classes open read-only), find usages (⌥F7), problems underlined |
+| **Java** | Completion (`.` or ⌃Space), go to definition (⌘-click, F12; JDK and library classes open read-only), find usages (⌥F7), problems underlined. Library jars for Maven, Gradle and Bazel projects are found in their caches by import; Code ▸ Exact Java Classpath… gives the one command that writes the exact list |
 | **Markdown** | Live preview beside the source (⇧⌘V cycles split / preview / source), for any project |
 | **Right-click** | Copy Path (⇧⌘C), Copy Relative Path, Copy Reference `path:line` (⌥⇧⌘C) to paste into Claude Code or any agent, Find Usages, Select in Tree, Reveal in Finder, and Open in Browser (⌥⌘B) for HTML pages an agent wrote |
 | **Windows** | One project per window (⇧⌘N); asks This/New Window when you open a folder; every window and its tabs come back at launch |
