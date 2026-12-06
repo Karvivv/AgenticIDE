@@ -47,13 +47,13 @@ final class ConnectClaudeDialog {
     JOptionPane.showMessageDialog(parent, p, "Connect Claude Code", JOptionPane.PLAIN_MESSAGE);
   }
 
-  private static JLabel text(String s) {
+  static JLabel text(String s) {
     JLabel l = new JLabel(s);
     l.setAlignmentX(Component.LEFT_ALIGNMENT);
     return l;
   }
 
-  private static JPanel command(String cmd) {
+  static JPanel command(String cmd) {
     JTextField f = new JTextField(cmd);
     f.setEditable(false);
     f.setFont(ide.editor.Theme.codeFont().deriveFont(12f));

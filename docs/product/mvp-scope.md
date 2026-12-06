@@ -56,6 +56,7 @@ Feature IDs are stable and match the OpenSpec requirement IDs.
 | `REV-1` | Comment for Agent: selection + comment, copied as reference, quoted lines and text (⇧⌘M) | Must | founder (D17) |
 | `REV-2` | Send the comment straight into a running Claude Code session (channel, research preview) | Must | founder (D17) |
 | `WSP-6` | Open HTML pages in the Mac's browser (⌥⌘B, right-click) | Must | founder (D16) |
+| `JIN-6` | Library jars for Maven, Gradle and Bazel projects: guessed from the build tool's cache by import, or exact from a classpath file the user's build writes (Code ▸ Exact Java Classpath…) | Must | founder (D19) |
 
 ## Explicitly out (D5)
 Running, debugging, building, test runners, terminals, version-control UI, refactoring, plugins, intellisense for non-Java languages (D2), network access.

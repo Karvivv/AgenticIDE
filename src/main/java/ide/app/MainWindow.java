@@ -863,6 +863,10 @@ final class MainWindow extends JFrame implements EditorTab.Host {
     item(code, "Go to Definition", KeyStroke.getKeyStroke(KeyEvent.VK_F12, 0), () -> withTab(EditorTab::goToDefinition));
     item(code, "Go to Definition (alt)", KeyStroke.getKeyStroke(KeyEvent.VK_B, MENU), () -> withTab(EditorTab::goToDefinition));
     item(code, "Find Usages", FIND_USAGES, () -> withTab(EditorTab::findUsages));
+    code.addSeparator();
+    item(code, "Exact Java Classpath…", null, () -> {
+      if (workspace != null) ExactClasspathDialog.show(this, workspace);
+    });
     item(view, "Select Open File in Tree", null, () -> withTab(t -> selectInTree(t.buffer.path())));
     bar.add(file);
     bar.add(edit);

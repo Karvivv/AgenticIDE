@@ -14,6 +14,8 @@ public final class JavaService implements AutoCloseable {
   private final Executor deliver;
   private final AnalysisQueue queue = new AnalysisQueue();
   private JavaAnalyzer analyzer; // analysis thread only
+  private JavaProject project; // analysis thread only
+  private long checkedFilesAt; // analysis thread only
   private volatile boolean loaded;
   private volatile String unavailable;
   private volatile Consumer<String> status = s -> {};
@@ -32,7 +34,17 @@ public final class JavaService implements AutoCloseable {
     return unavailable;
   }
 
+  /** How often a build's classpath file is checked for changes (JIN-6.6). */
+  static final long CLASSPATH_CHECK_MILLIS = 2000;
+
   private JavaAnalyzer analyzer() {
+    long now = System.currentTimeMillis();
+    if (analyzer != null && now - checkedFilesAt >= CLASSPATH_CHECK_MILLIS) {
+      checkedFilesAt = now;
+      if (project.classpathFilesChanged()) {
+        closeAnalyzer(); // a build wrote its classpath file: rescan with it
+      }
+    }
     if (analyzer == null && unavailable == null) {
       if (!JavaAnalyzer.available()) {
         unavailable = "Java intellisense needs a JDK 21+ (this is a JRE)";
@@ -41,14 +53,36 @@ public final class JavaService implements AutoCloseable {
       }
       status.accept("Indexing Java sources…");
       long t0 = System.nanoTime();
-      JavaProject project = JavaProject.scan(workspace);
+      project = JavaProject.scan(workspace);
       analyzer = new JavaAnalyzer(project);
+      checkedFilesAt = now;
       loaded = true;
-      status.accept(
-          "Java: " + project.sourceRoots().size() + " source roots, " + project.classpath().size() + " jars ("
-              + (System.nanoTime() - t0) / 1_000_000 + " ms)");
+      status.accept(statusLine(project, (System.nanoTime() - t0) / 1_000_000));
     }
     return analyzer;
+  }
+
+  static String statusLine(JavaProject p, long millis) {
+    String line = "Java: " + p.sourceRoots().size() + " source roots, " + p.classpath().size() + " jars";
+    String source = p.classpathSource();
+    if (source != null && source.contains("guessed")) {
+      line += " (" + source + "; for exact versions: Code ▸ Exact Java Classpath…)";
+    } else if (source != null) {
+      line += " " + source;
+    }
+    return line + " · " + millis + " ms";
+  }
+
+  private void closeAnalyzer() {
+    if (analyzer != null) {
+      try {
+        analyzer.close();
+      } catch (java.io.IOException ignored) {
+        // Closing only drops caches.
+      }
+      analyzer = null;
+      project = null;
+    }
   }
 
   public void problems(Object key, Path file, String text, Consumer<List<Problem>> onResult) {
@@ -109,14 +143,7 @@ public final class JavaService implements AutoCloseable {
     queue.submit(
         "release",
         () -> {
-          if (analyzer != null) {
-            try {
-              analyzer.close();
-            } catch (java.io.IOException ignored) {
-              // Closing only drops caches.
-            }
-            analyzer = null;
-          }
+          closeAnalyzer();
           loaded = false;
           return Boolean.TRUE;
         },
